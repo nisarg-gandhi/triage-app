@@ -412,6 +412,9 @@ export default function TicketDetail() {
           window.dispatchEvent(new CustomEvent('toast:show', {
             detail: { message: 'Ticket assignment updated', type: 'info' },
           }));
+        } else if (updated._event === 'ticket_replied') {
+          // Merge the reply fields without wiping existing ticket state
+          setTicket((prev) => (prev ? { ...prev, ...updated } : updated));
         } else {
           // Status update or other event — apply same spread-merge pattern
           setTicket((prev) => (prev ? { ...prev, ...updated } : updated));
@@ -553,8 +556,15 @@ export default function TicketDetail() {
             </div>
           </div>
 
-          {/* AI Draft Response Box */}
-          <DraftResponseBox draftResponse={ticket.ai_draft_response} />
+          {/* AI Draft Response Box — editable for agents assigned to this ticket; read-only for admins */}
+          <DraftResponseBox
+            ticket={ticket}
+            canReply={
+              (role === 'agent' && ticket.assigned_agent_id === user?.id) ||
+              role === 'admin'
+            }
+            onReplySent={(updated) => setTicket((prev) => ({ ...prev, ...updated }))}
+          />
         </div>
 
         {/* Sidebar (Right Col) */}

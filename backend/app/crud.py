@@ -316,6 +316,22 @@ def assign_agent(
     return db_ticket
 
 
+def send_ticket_reply(db: Session, ticket_id: int, reply: str) -> Optional[models.Ticket]:
+    """
+    Store an agent's reply on a ticket.
+    Sets agent_reply and agent_reply_at. Overwrites any previous reply.
+    Returns the updated ticket, or None if not found.
+    """
+    db_ticket = db.query(models.Ticket).filter(models.Ticket.id == ticket_id).first()
+    if not db_ticket:
+        return None
+    db_ticket.agent_reply = reply
+    db_ticket.agent_reply_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(db_ticket)
+    return db_ticket
+
+
 def get_agents(db: Session) -> List[dict]:
     """
     Return all users with role='agent', each annotated with their

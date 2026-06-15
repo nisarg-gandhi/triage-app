@@ -212,6 +212,35 @@ const ticketService = {
 
     return await response.json();
   },
+
+  /**
+   * Send (or update) an agent reply visible to the customer.
+   * @param {number|string} ticketId - Ticket ID
+   * @param {string} reply - The reply text (max 5000 chars)
+   * @returns {Promise<Object>} The updated ticket
+   */
+  async sendTicketReply(ticketId, reply) {
+    try {
+      const response = await fetchWithAuth(`/tickets/${ticketId}/reply`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reply }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(parseApiError(errorData) || 'Failed to send reply');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error(`Error sending reply for ticket ${ticketId}:`, error);
+      if (error.name === 'TypeError' && error.message === 'Failed to fetch') {
+        throw new Error('Unable to connect to server. Please ensure the backend is running.');
+      }
+      throw error;
+    }
+  },
 };
 
 export default ticketService;

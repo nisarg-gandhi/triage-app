@@ -146,8 +146,26 @@ class Ticket(BaseModel):
     # Nested agent object (populated when a relationship is loaded)
     assigned_agent: Optional[AgentBrief] = None
 
+    # Agent reply fields
+    agent_reply: Optional[str] = None
+    agent_reply_at: Optional[datetime] = None
+
     class Config:
         from_attributes = True  # Allows Pydantic to read data from SQLAlchemy ORM models
+
+# ─── Ticket Reply schema ──────────────────────────────────────────────────────
+
+class TicketReplyCreate(BaseModel):
+    reply: str
+
+    @field_validator('reply')
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("reply cannot be empty")
+        if len(v.strip()) > 5000:
+            raise ValueError("reply must be 5000 characters or less")
+        return v.strip()
 
 # ─── Auth schemas ─────────────────────────────────────────────────────────────
 

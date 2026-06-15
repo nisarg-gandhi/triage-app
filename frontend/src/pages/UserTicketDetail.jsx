@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, AlertCircle, RefreshCcw, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RefreshCcw, CheckCircle2, Circle, Clock, MessageSquare } from 'lucide-react';
 import ticketService from '../services/ticketService';
 import Badge from '../components/Badge';
 import { formatDate } from '../utils/formatDate';
@@ -153,10 +153,14 @@ export default function UserTicketDetail() {
       if (event.data === 'ping') return;
       try {
         const updated = JSON.parse(event.data);
-        // Merge into existing ticket state so partial delta payloads
-        // (which only carry changed fields like `status`, `updated_at`, etc.)
-        // never wipe fields that were not included in the SSE message.
-        setTicket((prev) => prev ? { ...prev, ...updated } : updated);
+        // Branch on _event type for clarity, but all paths use spread-merge
+        // so partial-delta payloads never wipe fields not included in the message.
+        if (updated._event === 'ticket_replied') {
+          setTicket((prev) => prev ? { ...prev, ...updated } : updated);
+        } else {
+          // Status update or other event
+          setTicket((prev) => prev ? { ...prev, ...updated } : updated);
+        }
       } catch {
         // Silently ignore malformed messages
       }
@@ -239,6 +243,25 @@ export default function UserTicketDetail() {
                 {ticket.message}
               </div>
             </div>
+
+            {/* Agent reply — only rendered when agent_reply is not null */}
+            {ticket.agent_reply && (
+              <div className="px-6 pb-6">
+                <h3 className="text-[11px] font-semibold text-violet-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  Response From Our Team
+                </h3>
+                <div className="rounded-xl border border-violet-200/70 shadow-sm p-5 text-slate-700 whitespace-pre-wrap leading-relaxed text-sm" style={{ backgroundColor: '#F5F3FF' }}>
+                  {ticket.agent_reply}
+                </div>
+                {ticket.agent_reply_at && (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
+                    <Clock className="w-3.5 h-3.5" />
+                    Replied on {formatDate(ticket.agent_reply_at)}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

@@ -26,6 +26,10 @@ class Ticket(Base):
     resolved_at = Column(DateTime, nullable=True)
     closed_at = Column(DateTime, nullable=True)
 
+    # Agent reply fields
+    agent_reply = Column(Text, nullable=True)
+    agent_reply_at = Column(DateTime, nullable=True)
+
     # Agent assignment fields
     assigned_agent_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     assigned_at = Column(DateTime, nullable=True)

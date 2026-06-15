@@ -220,6 +220,45 @@ async def assign_ticket(
     return db_ticket
 
 
+@router.patch("/{ticket_id}/reply", response_model=schemas.Ticket)
+async def reply_to_ticket(
+    ticket_id: int,
+    payload: schemas.TicketReplyCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_role("admin", "agent")),
+):
+    """
+    Send (or update) an agent reply visible to the customer.
+    - Agents: can only reply to tickets assigned to them.
+    - Admins: can reply to any ticket.
+    Emits a 'ticket_replied' SSE event so the customer page updates in real-time.
+    """
+    db_ticket = db.query(models.Ticket).filter(models.Ticket.id == ticket_id).first()
+    if db_ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    # Agents may only reply to tickets assigned to themselves
+    if current_user.role == "agent" and db_ticket.assigned_agent_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only reply to tickets assigned to you",
+        )
+
+    db_ticket = crud.send_ticket_reply(db, ticket_id=ticket_id, reply=payload.reply)
+    if db_ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    # Push a ticket_replied SSE event to all active subscribers for this ticket
+    if ticket_id in ticket_subscribers:
+        ticket_schema = schemas.Ticket.model_validate(db_ticket)
+        event_payload = ticket_schema.model_dump()
+        event_payload["_event"] = "ticket_replied"
+        for queue in list(ticket_subscribers[ticket_id]):
+            await queue.put(json.dumps(event_payload, default=str))
+
+    return db_ticket
+
+
 @router.get("/{ticket_id}/stream")
 async def stream_ticket(
     ticket_id: int,
