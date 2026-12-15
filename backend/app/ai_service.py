@@ -207,8 +207,11 @@ Guidelines:
 - Use a modern SaaS support tone (e.g., Intercom, Zendesk): professional, concise, empathetic, but NOT overly formal or robotic.
 - Avoid excessive emotional language or repetitive apologies. One brief apology for the inconvenience is sufficient.
 - Acknowledge their specific issue based on the context (Category: {category}, Urgency: {urgency}, Sentiment: {sentiment}).
-- DO NOT hallucinate any solutions or troubleshooting steps.
-- DO NOT make any promises about resolution times or outcomes.
+- You have not investigated this ticket and cannot approve anything. Only say that the request was received and that the support team will review it, describing the issue in the customer's own terms.
+- NEVER say or imply that a refund, fix, correction, feature, data recovery or account access will happen, even if the customer asks for it.
+- NEVER give a time or deadline, including words like "shortly" or "soon".
+- NEVER claim that work has already started or been done, such as flagging, forwarding or investigating.
+- NEVER suggest solutions or troubleshooting steps.
 - Sign off with "Best,\nSupport Team".
 
 Ticket Context:
