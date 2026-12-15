@@ -68,7 +68,8 @@ class BackgroundClassificationTest(unittest.TestCase):
         def call(**kwargs):
             connections = self.engine.pool.checkedout()
             with self.SessionLocal() as db:
-                saved = db.query(self.models.Ticket).count()
+                # Waiting tickets are marked for review, in case the AI never finishes
+                saved = db.query(self.models.Ticket).filter(self.models.Ticket.needs_review).count()
             self.seen.append({"saved_tickets": saved, "connections_in_use": connections})
             return answer
         return call
@@ -103,7 +104,6 @@ class BackgroundClassificationTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         # The reply goes out before the AI has an answer
         self.assertIsNone(response.json()["category"])
-        self.assertTrue(response.json()["needs_review"])
         # During both AI calls the ticket was already saved and no connection was held
         self.assertEqual(self.seen, [{"saved_tickets": 1, "connections_in_use": 0}] * 2)
         self.assert_classified(response.json()["id"])

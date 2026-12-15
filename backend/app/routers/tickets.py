@@ -2,7 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import List, Optional, Union
 import csv
 import io
 import asyncio
@@ -20,6 +20,12 @@ router = APIRouter(
     prefix="/tickets",
     tags=["tickets"],
 )
+
+def ticket_for(user: models.User, db_ticket: models.Ticket) -> schemas.CustomerTicket:
+    """Agents and admins get the full ticket. Everyone else gets the customer version."""
+    schema = schemas.Ticket if user.role in ("admin", "agent") else schemas.CustomerTicket
+    return schema.model_validate(db_ticket)
+
 
 async def classify_in_background(ticket_id: int):
     """Classify a saved ticket, then update any page that has it open."""
@@ -67,7 +73,7 @@ def create_public_ticket(
     return response
 
 
-@router.post("/", response_model=schemas.Ticket)
+@router.post("/", response_model=Union[schemas.Ticket, schemas.CustomerTicket])
 def create_ticket(
     ticket: schemas.TicketCreate,
     background_tasks: BackgroundTasks,
@@ -80,10 +86,10 @@ def create_ticket(
     """
     db_ticket = crud.create_ticket(db=db, ticket=ticket, user_id=current_user.id, user=current_user)
     background_tasks.add_task(classify_in_background, db_ticket.id)
-    return db_ticket
+    return ticket_for(current_user, db_ticket)
 
 
-@router.get("/", response_model=List[schemas.Ticket])
+@router.get("/", response_model=List[Union[schemas.Ticket, schemas.CustomerTicket]])
 def read_tickets(
     skip: int = 0, 
     limit: int = 100, 
@@ -108,7 +114,7 @@ def read_tickets(
         category=category,
         urgency=urgency
     )
-    return tickets
+    return [ticket_for(current_user, ticket) for ticket in tickets]
 
 @router.get("/export")
 def export_tickets(
@@ -191,7 +197,7 @@ def read_my_queue(
     """
     return crud.get_my_queue(db, agent_id=current_user.id)
 
-@router.get("/{ticket_id}", response_model=schemas.Ticket)
+@router.get("/{ticket_id}", response_model=Union[schemas.Ticket, schemas.CustomerTicket])
 def read_ticket(ticket_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     """
     Retrieve a specific ticket by ID.
@@ -199,12 +205,18 @@ def read_ticket(ticket_id: int, db: Session = Depends(get_db), current_user: mod
     db_ticket = crud.get_ticket(db, ticket_id=ticket_id, user_id=current_user.id, role=current_user.role)
     if db_ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return db_ticket
+    return ticket_for(current_user, db_ticket)
 
 @router.patch("/{ticket_id}/status", response_model=schemas.Ticket)
-async def update_ticket_status(ticket_id: int, status_update: schemas.TicketUpdateStatus, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+async def update_ticket_status(
+    ticket_id: int,
+    status_update: schemas.TicketUpdateStatus,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_role("admin", "agent")),
+):
     """
     Update the status of a specific ticket and push the updated ticket to all active SSE subscribers.
+    Agents and admins only.
     """
     db_ticket = await crud.update_ticket_status(db, ticket_id=ticket_id, status=status_update.status, user_id=current_user.id, role=current_user.role)
     if db_ticket is None:
@@ -325,6 +337,8 @@ async def stream_ticket(
     if db_ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
+    is_customer = user.role not in ("admin", "agent")
+
     # Register a per-connection queue
     queue: asyncio.Queue = asyncio.Queue(maxsize=50)
     ticket_subscribers.setdefault(ticket_id, []).append(queue)
@@ -335,6 +349,10 @@ async def stream_ticket(
                 try:
                     # Wait up to 15 seconds for a queued update, then send a heartbeat
                     data = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    if is_customer:
+                        # Updates contain the full ticket, so keep only what customers may see
+                        visible = {*schemas.CustomerTicket.model_fields, "_event"}
+                        data = json.dumps({k: v for k, v in json.loads(data).items() if k in visible})
                     yield f"data: {data}\n\n"
                 except asyncio.TimeoutError:
                     # Heartbeat to keep the connection alive through proxies / load balancers

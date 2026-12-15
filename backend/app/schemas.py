@@ -118,8 +118,8 @@ class TicketAssign(BaseModel):
             raise ValueError(f'Reason must be one of {allowed}')
         return v.lower()
 
-# Schema for returning a ticket (what we send back to the client)
-class Ticket(BaseModel):
+# What a customer can see about their own ticket
+class CustomerTicket(BaseModel):
     id: int
     customer_name: str
     customer_email: EmailStr
@@ -129,14 +129,24 @@ class Ticket(BaseModel):
     category: Optional[str] = None
     urgency: Optional[str] = None
     sentiment: Optional[str] = None
-    confidence: Optional[float] = None
-    routing_reasoning: Optional[str] = None
-    needs_review: Optional[bool] = None
-    ai_draft_response: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     resolved_at: Optional[datetime] = None
     closed_at: Optional[datetime] = None
+
+    # Agent reply fields
+    agent_reply: Optional[str] = None
+    agent_reply_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True  # Allows Pydantic to read data from SQLAlchemy ORM models
+
+# The full ticket, for agents and admins only. New internal fields go here.
+class Ticket(CustomerTicket):
+    confidence: Optional[float] = None
+    routing_reasoning: Optional[str] = None
+    needs_review: Optional[bool] = None
+    ai_draft_response: Optional[str] = None
 
     # Assignment fields
     assigned_agent_id: Optional[int] = None
@@ -145,13 +155,6 @@ class Ticket(BaseModel):
     ai_suggested_agent_id: Optional[int] = None
     # Nested agent object (populated when a relationship is loaded)
     assigned_agent: Optional[AgentBrief] = None
-
-    # Agent reply fields
-    agent_reply: Optional[str] = None
-    agent_reply_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True  # Allows Pydantic to read data from SQLAlchemy ORM models
 
 # ─── Ticket Reply schema ──────────────────────────────────────────────────────
 
