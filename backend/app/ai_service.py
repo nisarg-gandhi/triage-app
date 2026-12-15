@@ -16,6 +16,44 @@ client = Groq()
 CLASSIFY_MODEL = os.environ.get("GROQ_CLASSIFY_MODEL") or "openai/gpt-oss-120b"
 DRAFT_MODEL = os.environ.get("GROQ_DRAFT_MODEL") or "openai/gpt-oss-20b"
 
+# The only values we accept from the AI. Keep these in step with the prompt below.
+CATEGORIES = [
+    "Billing",
+    "Bug Report",
+    "Feature Request",
+    "Technical Support",
+    "Refund Request",
+    "Account Access",
+    "General Inquiry",
+]
+URGENCIES = ["Low", "Medium", "High", "Critical"]
+SENTIMENTS = ["Positive", "Neutral", "Negative"]
+
+def clean_classification(result: dict) -> dict:
+    """Never trust the AI's answer: keep valid values, replace the rest."""
+    def pick(value, allowed):
+        # Ignores case and spaces, so "billing" becomes "Billing"
+        return next((a for a in allowed if a.lower() == str(value).strip().lower()), None)
+
+    category = pick(result.get("category"), CATEGORIES)
+    urgency = pick(result.get("urgency"), URGENCIES)
+    try:
+        confidence = float(result.get("confidence"))
+    except (TypeError, ValueError):
+        confidence = 0.0
+
+    # A bad answer gets 0 confidence, so a human reviews it
+    if not category or not urgency or not 0 <= confidence <= 1:
+        confidence = 0.0
+
+    return {
+        "category": category or "General Inquiry",
+        "urgency": urgency or "Medium",
+        "sentiment": pick(result.get("sentiment"), SENTIMENTS) or "Neutral",
+        "confidence": confidence,
+        "reasoning": str(result.get("reasoning") or "No reasoning provided."),
+    }
+
 def classify_ticket(subject: str, message: str) -> dict:
     """
     Calls the Groq API to classify a ticket based on its subject and message.
@@ -122,14 +160,7 @@ Ticket Message: "{message}"
         response_content = chat_completion.choices[0].message.content
         result = json.loads(response_content)
         
-        # Ensure we return the expected keys, fallback to defaults if the LLM hallucinated keys
-        return {
-            "category": result.get("category", "General Inquiry"),
-            "urgency": result.get("urgency", "Medium"),
-            "sentiment": result.get("sentiment", "Neutral"),
-            "confidence": result.get("confidence", 0.0),
-            "reasoning": result.get("reasoning", "No reasoning provided.")
-        }
+        return clean_classification(result)
     except Exception as e:
         print(f"Error classifying ticket with Groq: {e}")
         # Robust Error Handling: Return default values if the API fails for any reason
