@@ -8,6 +8,7 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [serverUnreachable, setServerUnreachable] = useState(false);
   const navigate = useNavigate();
 
   // Keep a stable ref to navigate so the event listener never goes stale.
@@ -23,7 +24,12 @@ export const AuthProvider = ({ children }) => {
           setUser(userData);
         } catch (error) {
           console.error("Auth init failed:", error);
-          localStorage.removeItem('token');
+          if (error.status === 401) {
+            localStorage.removeItem('token');
+          } else {
+            // The server is down or slow. The session may still be fine, so keep it.
+            setServerUnreachable(true);
+          }
         }
       }
       setLoading(false);
@@ -88,6 +94,21 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('token');
     setUser(null);
   };
+
+  if (serverUnreachable) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-slate-50 px-6 text-center">
+        <h1 className="text-lg font-semibold text-slate-900 mb-2">We can't reach the server</h1>
+        <p className="text-sm text-slate-500 mb-6">You're still signed in. Please try again in a moment.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-5 py-2.5 text-sm font-semibold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout }}>

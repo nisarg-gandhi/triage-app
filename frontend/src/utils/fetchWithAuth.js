@@ -1,5 +1,8 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
+// A 401 from these means the sign-in itself failed, not that a session ended
+const SIGN_IN_URLS = ['/auth/login', '/auth/google'];
+
 let sessionExpired = false;
 export const resetSessionExpired = () => { sessionExpired = false; };
 
@@ -24,7 +27,7 @@ export const fetchWithAuth = async (url, options = {}) => {
     cache: 'no-store',
   });
 
-  if (response.status === 401) {
+  if (response.status === 401 && !SIGN_IN_URLS.includes(url)) {
     // Guard against multiple concurrent 401s all firing the event.
     if (!sessionExpired) {
       sessionExpired = true;
