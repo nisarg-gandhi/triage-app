@@ -17,17 +17,16 @@ GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 
 @router.post("/register", response_model=schemas.User)
 def register_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    if user.role == "admin":
-        raise HTTPException(status_code=403, detail="Cannot self-register as admin")
-    if user.role not in ["user", "agent"]:
-        user.role = "user"
+    # Agents and admins can see customer data, so nobody can give themselves those roles
+    if user.role not in (None, "user"):
+        raise HTTPException(status_code=403, detail="You can only register as a customer")
 
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     
     hashed_password = auth_service.get_password_hash(user.password)
-    db_user = models.User(name=user.name, email=user.email, hashed_password=hashed_password, role=user.role)
+    db_user = models.User(name=user.name, email=user.email, hashed_password=hashed_password, role="user")
     
     db.add(db_user)
     db.commit()
@@ -53,11 +52,24 @@ def login_for_access_token(user_credentials: schemas.UserLogin, db: Session = De
 @router.post("/google", response_model=schemas.GoogleToken)
 def google_auth(payload: schemas.GoogleAuthRequest, db: Session = Depends(get_db)):
     """
-    Verify a Google OAuth2 access token by calling Google's userinfo endpoint.
+    Verify a Google OAuth2 access token: ask Google which app it was issued for, then who it belongs to.
     Finds or creates the matching user account, then issues the app's own JWT
     using the same token shape and claim as /auth/login.
     """
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured")
+
     try:
+        # A token made for another app must not work here. Otherwise that app's owner
+        # could use its visitors' tokens to sign in to our app as them.
+        token_resp = httpx.post(
+            "https://oauth2.googleapis.com/tokeninfo",
+            data={"access_token": payload.access_token},
+            timeout=10.0,
+        )
+        if token_resp.status_code != 200 or token_resp.json().get("aud") != GOOGLE_CLIENT_ID:
+            raise HTTPException(status_code=401, detail="Invalid Google token")
+
         resp = httpx.get(
             "https://www.googleapis.com/oauth2/v3/userinfo",
             headers={"Authorization": f"Bearer {payload.access_token}"},
@@ -72,6 +84,8 @@ def google_auth(payload: schemas.GoogleAuthRequest, db: Session = Depends(get_db
     email = userinfo.get("email")
     if not email:
         raise HTTPException(status_code=401, detail="Google account has no email address")
+    if str(userinfo.get("email_verified")).lower() != "true":
+        raise HTTPException(status_code=401, detail="Google account email is not verified")
 
     name = userinfo.get("name") or email.split("@")[0]
 
