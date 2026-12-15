@@ -16,6 +16,9 @@ client = Groq()
 CLASSIFY_MODEL = os.environ.get("GROQ_CLASSIFY_MODEL") or "openai/gpt-oss-120b"
 DRAFT_MODEL = os.environ.get("GROQ_DRAFT_MODEL") or "openai/gpt-oss-20b"
 
+# Whether the latest call of each kind worked. /health/ai reads this, so a monitor can alert us.
+last_call_ok = {"classify": True, "draft": True}
+
 # The only values we accept from the AI. Keep these in step with the prompt below.
 CATEGORIES = [
     "Billing",
@@ -160,8 +163,11 @@ Ticket Message: "{message}"
         response_content = chat_completion.choices[0].message.content
         result = json.loads(response_content)
         
-        return clean_classification(result)
+        answer = clean_classification(result)
+        last_call_ok["classify"] = True
+        return answer
     except Exception as e:
+        last_call_ok["classify"] = False
         print(f"Error classifying ticket with Groq: {e}")
         # Robust Error Handling: Return default values if the API fails for any reason
         return {
@@ -242,8 +248,10 @@ Write the draft response now. Return ONLY the exact text of the draft response, 
         )
         
         draft = chat_completion.choices[0].message.content.strip()
+        last_call_ok["draft"] = True
         return draft
     except Exception as e:
+        last_call_ok["draft"] = False
         print(f"Error generating draft response with Groq: {e}")
         # Robust Error Handling: Return a generic response if the LLM call fails
         return fallback_response
