@@ -9,7 +9,6 @@ Every test is rolled back, so nothing is saved.
 """
 import os
 import unittest
-from unittest.mock import patch
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -30,8 +29,8 @@ class SuggestAgentTest(unittest.TestCase):
         os.environ["DATABASE_URL"] = TEST_URL
         os.environ.setdefault("GROQ_API_KEY", "fake")
         os.environ.setdefault("JWT_SECRET_KEY", "fake")
-        from app import crud, models, schemas
-        cls.crud, cls.models, cls.schemas = crud, models, schemas
+        from app import crud, models
+        cls.crud, cls.models = crud, models
         cls.engine = create_engine(TEST_URL)
 
     @classmethod
@@ -74,20 +73,6 @@ class SuggestAgentTest(unittest.TestCase):
         self.add_user("New")  # an agent with no categories
         self.add_user("Cara", role="user", categories=["Billing"])  # not an agent
         self.assertIsNone(self.crud.suggest_agent(self.db, "Billing"))
-
-    def test_submitting_a_ticket_saves_it(self):
-        asha = self.add_user("Asha", categories=["Billing"])
-        customer = self.add_user("Cara", role="user")
-        answer = {"category": "Billing", "urgency": "Low", "sentiment": "Neutral",
-                  "confidence": 0.9, "reasoning": "Invoice question."}
-        ticket = self.schemas.TicketCreate(subject="Invoice", message="Where is my invoice for May?")
-        with patch.object(self.crud.ai_service, "classify_ticket", return_value=answer), \
-             patch.object(self.crud.ai_service, "generate_draft_response", return_value="Hi"):
-            saved = self.crud.create_ticket(self.db, ticket, user_id=customer.id, user=customer)
-        self.assertIsNotNone(saved.id)
-        self.assertEqual(saved.category, "Billing")
-        self.assertEqual(saved.ai_suggested_agent_id, asha.id)
-        self.assertFalse(saved.needs_review)
 
 
 if __name__ == "__main__":

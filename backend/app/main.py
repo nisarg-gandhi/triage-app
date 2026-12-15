@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
@@ -7,7 +9,15 @@ import os
 # Create the database tables
 Base.metadata.create_all(bind=engine)
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Runs alongside the app, so a slow AI never delays startup
+    unfinished = asyncio.create_task(tickets.classify_unfinished_tickets())
+    yield
+    unfinished.cancel()
+
 app = FastAPI(
+    lifespan=lifespan,
     title="AI Ticket Routing Agent API",
     description="Backend API for managing support tickets",
     version="1.0.0"

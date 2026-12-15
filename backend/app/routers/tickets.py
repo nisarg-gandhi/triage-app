@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -20,10 +21,31 @@ router = APIRouter(
     tags=["tickets"],
 )
 
+async def classify_in_background(ticket_id: int):
+    """Classify a saved ticket, then update any page that has it open."""
+    ticket = await run_in_threadpool(crud.classify_saved_ticket, ticket_id)
+    if ticket is None:
+        return
+    for queue in list(ticket_subscribers.get(ticket_id, [])):
+        await queue.put(ticket.model_dump_json())
+
+
+async def classify_unfinished_tickets(pause_seconds: float = 10):
+    """
+    Finish tickets that were still waiting for the AI when the backend stopped.
+    Pauses between tickets to stay within Groq's tokens-per-minute limit.
+    """
+    for ticket_id in await run_in_threadpool(crud.get_unclassified_ticket_ids):
+        await classify_in_background(ticket_id)
+        await asyncio.sleep(pause_seconds)
+
+
 @router.post("/public", response_model=schemas.PublicTicketResponse, status_code=201)
 def create_public_ticket(
     ticket: schemas.PublicTicketCreate,
-    db: Session = Depends(get_db),
+    background_tasks: BackgroundTasks,
+    # "function" closes the connection before the reply, not after the background task
+    db: Session = Depends(get_db, scope="function"),
 ):
     """
     Submit a support ticket without authentication.
@@ -40,15 +62,25 @@ def create_public_ticket(
             detail="Too many submissions. Please try again later.",
         )
 
-    return crud.create_public_ticket(db=db, ticket_data=ticket)
+    response = crud.create_public_ticket(db=db, ticket_data=ticket)
+    background_tasks.add_task(classify_in_background, response.ticket_id)
+    return response
 
 
 @router.post("/", response_model=schemas.Ticket)
-def create_ticket(ticket: schemas.TicketCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def create_ticket(
+    ticket: schemas.TicketCreate,
+    background_tasks: BackgroundTasks,
+    # "function" closes the connection before the reply, not after the background task
+    db: Session = Depends(get_db, scope="function"),
+    current_user: models.User = Depends(get_current_user),
+):
     """
-    Create a new ticket.
+    Create a new ticket. The AI fields are filled in by a background task.
     """
-    return crud.create_ticket(db=db, ticket=ticket, user_id=current_user.id, user=current_user)
+    db_ticket = crud.create_ticket(db=db, ticket=ticket, user_id=current_user.id, user=current_user)
+    background_tasks.add_task(classify_in_background, db_ticket.id)
+    return db_ticket
 
 
 @router.get("/", response_model=List[schemas.Ticket])
