@@ -171,7 +171,7 @@ function MyQueue({ currentUserId }) {
                   <Badge label={ticket.status} variant={STATUS_VARIANT[ticket.status?.toLowerCase()] || 'gray'} />
                 </td>
                 <td className="px-6 py-4">
-                  <Badge label={ticket.category} variant="indigo" />
+                  <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
                 </td>
                 <td className="px-6 py-4">
                   <Badge
@@ -314,7 +314,7 @@ function Unassigned() {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <Badge label={ticket.category} variant="indigo" />
+                  <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
                 </td>
                 <td className="px-6 py-4">
                   <Badge

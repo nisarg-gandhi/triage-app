@@ -22,7 +22,8 @@ export default function Navbar({ setMobileMenuOpen }) {
         const newNotifs = [];
         tickets.forEach(ticket => {
           if (ticket.status === 'open') {
-            if (ticket.needs_review) {
+            // No category yet means the AI is still working, so don't alert
+            if (ticket.needs_review && ticket.category) {
               newNotifs.push({
                 id: `review-${ticket.id}`,
                 title: `Ticket needs review: ${ticket.subject}`,

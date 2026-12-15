@@ -35,7 +35,7 @@ export default function TicketMetadata({ ticket, role }) {
       <div className="flex flex-wrap gap-3 mb-4">
         <div className="flex flex-col space-y-1 p-3 bg-slate-50/50 rounded-lg border border-slate-100 min-w-[120px]">
           <span className="text-xs text-slate-500 font-medium">Category</span>
-          <Badge label={ticket.category} variant="indigo" />
+          <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
         </div>
 
         <div className="flex flex-col space-y-1 p-3 bg-slate-50/50 rounded-lg border border-slate-100 min-w-[120px]">

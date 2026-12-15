@@ -279,7 +279,7 @@ export default function UserTicketDetail() {
               {/* Category */}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-slate-500">Category</span>
-                <Badge label={ticket.category} variant="indigo" />
+                <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
               </div>
 
               {/* Urgency */}

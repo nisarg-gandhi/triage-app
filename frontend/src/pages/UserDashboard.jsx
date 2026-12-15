@@ -175,11 +175,7 @@ export default function UserDashboard() {
 
                     {/* Category */}
                     <td className="px-6 py-4 whitespace-nowrap">
-                      {ticket.category ? (
-                        <Badge label={ticket.category} variant="indigo" />
-                      ) : (
-                        <span className="text-slate-400 text-xs">—</span>
-                      )}
+                      <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
                     </td>
 
                     {/* Urgency */}

@@ -102,7 +102,7 @@ export default function TicketTable({ tickets, isLoading, error }) {
                   <StatusBadge status={ticket.status} />
                 </td>
                 <td className="px-6 py-4">
-                  <Badge label={ticket.category} variant="indigo" />
+                  <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
                 </td>
                 <td className="px-6 py-4">
                   <Badge 
