@@ -295,7 +295,8 @@ async def reply_to_ticket(
 async def stream_ticket(
     ticket_id: int,
     token: str = Query(..., description="JWT access token (EventSource cannot send custom headers)"),
-    db: Session = Depends(get_db),
+    # "function" closes the connection after the checks below, not when the page is closed
+    db: Session = Depends(get_db, scope="function"),
 ):
     """
     SSE endpoint for real-time ticket status updates.
