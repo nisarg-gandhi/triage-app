@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, func, cast, Date, text, Integer
-from sqlalchemy.dialects.postgresql import ARRAY, TEXT
+from sqlalchemy import or_, func, cast, Date, Integer
 from typing import Optional, List
 from datetime import datetime, timezone, timedelta
 import secrets
@@ -283,8 +282,8 @@ def suggest_agent(db: Session, category: Optional[str]) -> Optional[models.User]
         db.query(models.User)
         .outerjoin(open_count_subq, models.User.id == open_count_subq.c.assigned_agent_id)
         .filter(models.User.role == "agent")
-        # Raw SQL fragment ensures correct ARRAY['...']::TEXT[] syntax for PostgreSQL @> operator.
-        .filter(text("categories @> ARRAY[:cat]::TEXT[]").bindparams(cat=category))
+        # "category = ANY(categories)" works whether the column is varchar[] or text[]
+        .filter(models.User.categories.any(category))
         .order_by(func.coalesce(open_count_subq.c.open_count, 0).asc())
         .first()
     )
