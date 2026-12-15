@@ -1,6 +1,12 @@
-from pydantic import BaseModel, EmailStr, field_validator
-from datetime import datetime
-from typing import Optional, List, Any
+from pydantic import AfterValidator, BaseModel, EmailStr, field_validator
+from datetime import datetime, timezone
+from typing import Annotated, Optional, List, Any
+
+def as_utc(value: datetime) -> datetime:
+    """The database stores UTC without saying so. Label it, so browsers convert it to local time."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+UtcDatetime = Annotated[datetime, AfterValidator(as_utc)]
 
 # ─── Agent schemas ────────────────────────────────────────────────────────────
 
@@ -129,14 +135,14 @@ class CustomerTicket(BaseModel):
     category: Optional[str] = None
     urgency: Optional[str] = None
     sentiment: Optional[str] = None
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-    resolved_at: Optional[datetime] = None
-    closed_at: Optional[datetime] = None
+    created_at: UtcDatetime
+    updated_at: Optional[UtcDatetime] = None
+    resolved_at: Optional[UtcDatetime] = None
+    closed_at: Optional[UtcDatetime] = None
 
     # Agent reply fields
     agent_reply: Optional[str] = None
-    agent_reply_at: Optional[datetime] = None
+    agent_reply_at: Optional[UtcDatetime] = None
 
     class Config:
         from_attributes = True  # Allows Pydantic to read data from SQLAlchemy ORM models
@@ -150,7 +156,7 @@ class Ticket(CustomerTicket):
 
     # Assignment fields
     assigned_agent_id: Optional[int] = None
-    assigned_at: Optional[datetime] = None
+    assigned_at: Optional[UtcDatetime] = None
     assignment_reason: Optional[str] = None
     ai_suggested_agent_id: Optional[int] = None
     # Nested agent object (populated when a relationship is loaded)
@@ -188,7 +194,7 @@ class User(BaseModel):
     email: EmailStr
     role: str
     categories: List[str] = []
-    created_at: datetime
+    created_at: UtcDatetime
 
     class Config:
         from_attributes = True
@@ -227,7 +233,7 @@ class FeedbackOut(BaseModel):
     correct_category: Optional[str] = None
     correct_urgency: Optional[str] = None
     feedback_note: Optional[str] = None
-    created_at: datetime
+    created_at: UtcDatetime
 
     class Config:
         from_attributes = True

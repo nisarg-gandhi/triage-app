@@ -70,9 +70,20 @@ class SuggestAgentTest(unittest.TestCase):
         self.assertEqual(self.crud.suggest_agent(self.db, "Billing"), free)
 
     def test_no_match_returns_none(self):
-        self.add_user("New")  # an agent with no categories
+        self.add_user("Ben", categories=["Bug Report"])
         self.add_user("Cara", role="user", categories=["Billing"])  # not an agent
         self.assertIsNone(self.crud.suggest_agent(self.db, "Billing"))
+
+    def test_agent_without_categories_handles_anything(self):
+        new = self.add_user("New")
+        self.assertEqual(self.crud.suggest_agent(self.db, "Billing"), new)
+
+    def test_specialist_is_preferred_even_when_busier(self):
+        self.add_user("New")
+        asha = self.add_user("Asha", categories=["Billing"])
+        self.db.add(self.models.Ticket(subject="Old", status="open", assigned_agent_id=asha.id))
+        self.db.flush()
+        self.assertEqual(self.crud.suggest_agent(self.db, "Billing"), asha)
 
 
 if __name__ == "__main__":

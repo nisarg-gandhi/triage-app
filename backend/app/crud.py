@@ -299,8 +299,9 @@ def suggest_agent(db: Session, category: Optional[str]) -> Optional[models.User]
     """
     Find the best available agent for a given ticket category.
 
-    Queries agents whose `categories` array contains the ticket category,
-    then orders by open ticket count ascending (least-loaded agent first).
+    Specialists (agents whose `categories` contain the ticket category) come first.
+    Agents with no categories handle anything, so they are the fallback.
+    Within each group, the agent with the fewest open tickets wins.
     Returns the top result, or None if no match is found.
     """
     if not category:
@@ -318,14 +319,16 @@ def suggest_agent(db: Session, category: Optional[str]) -> Optional[models.User]
         .subquery()
     )
 
+    has_no_categories = func.cardinality(models.User.categories) == 0
+
     # Query agents that handle this category, ranked by workload
     agent = (
         db.query(models.User)
         .outerjoin(open_count_subq, models.User.id == open_count_subq.c.assigned_agent_id)
         .filter(models.User.role == "agent")
         # "category = ANY(categories)" works whether the column is varchar[] or text[]
-        .filter(models.User.categories.any(category))
-        .order_by(func.coalesce(open_count_subq.c.open_count, 0).asc())
+        .filter(or_(models.User.categories.any(category), has_no_categories))
+        .order_by(has_no_categories, func.coalesce(open_count_subq.c.open_count, 0), models.User.id)
         .first()
     )
     return agent
@@ -441,7 +444,7 @@ def get_analytics_overview(db: Session, user_id: int, role: str = "user"):
     open_tickets = base_query.filter(models.Ticket.status == "open").count()
     in_progress_tickets = base_query.filter(models.Ticket.status == "in_progress").count()
     resolved_tickets = base_query.filter(models.Ticket.status == "resolved").count()
-    high_urgency_tickets = base_query.filter(models.Ticket.urgency == "high").count()
+    high_urgency_tickets = base_query.filter(models.Ticket.urgency == "High").count()
     
     # Calculate a resolution rate (resolved / total)
     resolution_rate = round((resolved_tickets / total_tickets * 100) if total_tickets > 0 else 0)
@@ -468,13 +471,14 @@ def get_analytics_charts(db: Session, user_id: int, role: str = "user"):
     if role == "user":
         daily_volume_query = daily_volume_query.filter(models.Ticket.user_id == user_id)
     
+    # Newest first so the limit keeps the latest 30 days, then oldest to newest for the chart
     daily_volume = daily_volume_query.group_by(
         date_group
     ).order_by(
-        date_group
+        date_group.desc()
     ).limit(30).all()
     
-    volume_trend = [{"name": str(date), "tickets": count} for date, count in daily_volume]
+    volume_trend = [{"name": str(date), "tickets": count} for date, count in reversed(daily_volume)]
     
     # Category distribution
     categories_query = db.query(
@@ -526,7 +530,7 @@ def get_aggregated_customers(db: Session, user_id: int, role: str = "user"):
         # Fetch the latest ticket for this customer
         latest_ticket = get_ticket(db, r.latest_ticket_id, user_id, role=role)
         status = latest_ticket.status if latest_ticket else "unknown"
-        last_active = latest_ticket.created_at.strftime("%Y-%m-%d %H:%M") if latest_ticket else "Unknown"
+        last_active = schemas.as_utc(latest_ticket.created_at).isoformat() if latest_ticket else None
         
         customers.append({
             "name": r.customer_name or "Unknown",

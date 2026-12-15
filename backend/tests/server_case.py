@@ -30,7 +30,7 @@ class ServerTestCase(unittest.TestCase):
         os.environ.setdefault("GROQ_API_KEY", "fake")
         os.environ.setdefault("JWT_SECRET_KEY", "fake")
         from app import database, models
-        from app.routers import tickets
+        from app.routers import analytics, customers, tickets
         from app.services import auth_service
 
         admin_engine = create_engine(TEST_URL)
@@ -68,7 +68,8 @@ class ServerTestCase(unittest.TestCase):
 
         # A real server, because the test client can't keep several streams open
         app = FastAPI()
-        app.include_router(tickets.router)
+        for router in (analytics.router, customers.router, tickets.router):
+            app.include_router(router)
         server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()

@@ -58,6 +58,14 @@ class CleanClassificationTest(unittest.TestCase):
         self.assertEqual(result["sentiment"], "Neutral")
         self.assertEqual(result["confidence"], 0.9)
 
+    def test_groq_error_details_are_not_saved(self):
+        fake = MagicMock()
+        fake.chat.completions.create.side_effect = RuntimeError("secret account details")
+        with patch.object(ai_service, "client", fake), patch("builtins.print"):
+            result = ai_service.classify_ticket("Subject", "Message")
+        self.assertEqual(result["confidence"], 0.0)
+        self.assertNotIn("secret", result["reasoning"])
+
     def test_empty_answer_gets_safe_values(self):
         result = ai_service.clean_classification({})
         self.assertEqual(result, {

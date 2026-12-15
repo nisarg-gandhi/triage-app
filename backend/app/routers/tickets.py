@@ -256,10 +256,10 @@ async def assign_ticket(
     # The _event field lets the frontend branch without changing the SSE wire format.
     if ticket_id in ticket_subscribers:
         ticket_schema = schemas.Ticket.model_validate(db_ticket)
-        payload = ticket_schema.model_dump()
+        payload = ticket_schema.model_dump(mode="json")
         payload["_event"] = "ticket_assigned"
         for queue in list(ticket_subscribers[ticket_id]):
-            await queue.put(json.dumps(payload, default=str))
+            await queue.put(json.dumps(payload))
 
     return db_ticket
 
@@ -295,10 +295,10 @@ async def reply_to_ticket(
     # Push a ticket_replied SSE event to all active subscribers for this ticket
     if ticket_id in ticket_subscribers:
         ticket_schema = schemas.Ticket.model_validate(db_ticket)
-        event_payload = ticket_schema.model_dump()
+        event_payload = ticket_schema.model_dump(mode="json")
         event_payload["_event"] = "ticket_replied"
         for queue in list(ticket_subscribers[ticket_id]):
-            await queue.put(json.dumps(event_payload, default=str))
+            await queue.put(json.dumps(event_payload))
 
     return db_ticket
 

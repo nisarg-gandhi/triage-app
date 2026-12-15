@@ -169,7 +169,7 @@ Ticket Message: "{message}"
             "urgency": "Medium",
             "sentiment": "Neutral",
             "confidence": 0.0,
-            "reasoning": f"Error: {e}"
+            "reasoning": "The AI could not classify this ticket."
         }
 
 def generate_draft_response(

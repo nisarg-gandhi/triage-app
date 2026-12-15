@@ -51,7 +51,8 @@ class User(Base):
     email = Column(String(100), unique=True, index=True)
     hashed_password = Column(String(200))
     role = Column(String(20), default="user")
-    # Ticket categories this agent handles (e.g. ["billing", "technical"])
+    # Ticket categories this agent handles, e.g. ["Billing", "Bug Report"]. Empty means any category.
+    # Must match CATEGORIES in ai_service.py
     categories = Column(ARRAY(String), nullable=False, server_default="{}")
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
