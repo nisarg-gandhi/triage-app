@@ -238,6 +238,7 @@ function BrowserMockup() {
 // ── Nav ───────────────────────────────────────────────────────────────────────
 
 function Nav({ onLogin, onRegister }) {
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -388,7 +389,7 @@ const STEPS = [
 // ── Features data ─────────────────────────────────────────────────────────────
 
 const FEATURES = [
-  { icon: <SparklesIcon />, iconColor: '#7C3AED', iconBg: 'rgba(124,58,237,0.08)', title: 'AI Classification',   desc: "Every incoming ticket is automatically analyzed using Groq's LLaMA model. It extracts category, urgency level, and customer sentiment — in under a second.", mockup: <AIMockup />,    reverse: false },
+  { icon: <SparklesIcon />, iconColor: '#7C3AED', iconBg: 'rgba(124,58,237,0.08)', title: 'AI Classification',   desc: "Every incoming ticket is automatically analyzed by a large language model. It extracts category, urgency level, and customer sentiment — in under a second.", mockup: <AIMockup />,    reverse: false },
   { icon: <RouteIcon />,    iconColor: '#0EA5E9', iconBg: 'rgba(14,165,233,0.08)',  title: 'Smart Agent Routing', desc: "Triage matches each ticket to the best available agent based on their specialization and current workload. The AI suggestion appears right in the admin view — one click to confirm.", mockup: <AgentMockup />, reverse: true  },
   { icon: <ZapIcon />,      iconColor: '#10B981', iconBg: 'rgba(16,185,129,0.08)', title: 'Real-time Updates',   desc: "Agents see new assignments land in their queue the moment they happen — no refresh needed. Server-sent events keep every view live, so nothing slips through.", mockup: <QueueMockup />, reverse: false },
 ];

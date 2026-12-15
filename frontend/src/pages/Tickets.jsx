@@ -9,83 +9,58 @@ import Badge from '../components/Badge';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchWithAuth } from '../utils/fetchWithAuth';
 import { formatDate } from '../utils/formatDate';
+import { STATUS_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
 
 // ─── My Queue (agent-only) ────────────────────────────────────────────────────
 
-const STATUS_VARIANT = {
-  open: 'blue',
-  in_progress: 'yellow',
-  resolved: 'green',
-  closed: 'gray',
-};
+// How often the open queue checks for new assignments
+const QUEUE_REFRESH_MS = 10000;
 
-const URGENCY_VARIANT = {
-  critical: 'red',
-  high: 'orange',
-  medium: 'yellow',
-  low: 'green',
-};
-
-function MyQueue({ currentUserId }) {
+function MyQueue() {
   const navigate = useNavigate();
   const [queue, setQueue] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchQueue = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const data = await ticketService.getMyQueue();
-      setQueue(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  // Ids already shown, so we only announce tickets that are new. Null until the first load.
+  const knownIds = useRef(null);
 
-  // Initial load
   useEffect(() => {
-    fetchQueue();
-  }, [fetchQueue]);
+    let cancelled = false;
 
-  // Listen for global ticket_assigned events dispatched by per-ticket SSE handlers.
-  // When a ticket assigned to this agent arrives, merge it into the queue list
-  // using spread-merge so we never replace the whole list.
-  useEffect(() => {
-    const handleAssigned = (e) => {
-      const updated = e.detail;
-      if (!updated) return;
+    const refresh = async () => {
+      try {
+        const data = await ticketService.getMyQueue();
+        if (cancelled) return;
 
-      // If this ticket is now assigned to the current agent and is open/in_progress,
-      // add or update it in the queue.
-      if (
-        updated.assigned_agent_id === currentUserId &&
-        ['open', 'in_progress'].includes(updated.status)
-      ) {
-        setQueue((prev) => {
-          const idx = prev.findIndex((t) => t.id === updated.id);
-          if (idx === -1) {
-            // New ticket in queue
-            return [{ ...updated }, ...prev];
-          }
-          // Spread-merge to avoid wiping existing fields
-          return prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t));
-        });
-
-        window.dispatchEvent(new CustomEvent('toast:show', {
-          detail: {
-            message: `New ticket assigned to you: #${updated.id}`,
-            type: 'info',
-          },
-        }));
+        if (knownIds.current) {
+          data.filter((t) => !knownIds.current.has(t.id)).forEach((t) => {
+            window.dispatchEvent(new CustomEvent('toast:show', {
+              detail: { message: `New ticket assigned to you: #${t.id}`, type: 'info' },
+            }));
+          });
+        }
+        knownIds.current = new Set(data.map((t) => t.id));
+        setQueue(data);
+        setError(null);
+      } catch (err) {
+        // A failed refresh keeps the current list. Only a failed first load shows an error.
+        if (!cancelled && !knownIds.current) setError(err.message);
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    window.addEventListener('agent:ticket_assigned', handleAssigned);
-    return () => window.removeEventListener('agent:ticket_assigned', handleAssigned);
-  }, [currentUserId]);
+    refresh();
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, QUEUE_REFRESH_MS);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
 
   if (isLoading) {
     return (
@@ -120,7 +95,7 @@ function MyQueue({ currentUserId }) {
           </svg>
         </div>
         <p className="text-slate-800 font-semibold text-sm mb-1.5">No tickets assigned yet</p>
-        <p className="text-xs text-slate-400 text-center max-w-[220px] leading-relaxed">New assignments will appear here in real time</p>
+        <p className="text-xs text-slate-400 text-center max-w-[220px] leading-relaxed">New assignments will appear here automatically</p>
       </div>
     );
   }
@@ -356,11 +331,6 @@ export default function Tickets() {
 
   const activeTab = searchParams.get('tab') || 'all';
 
-  // ── Per-ticket SSE connections kept for agents so ticket_assigned events
-  // can be bubbled up as window events for the MyQueue component.
-  // We open one SSE per ticket in the queue list when the my_queue tab is active.
-  const sseRefs = useRef({});
-
   useEffect(() => {
     const fetchTickets = async () => {
       try {
@@ -382,41 +352,6 @@ export default function Tickets() {
 
     fetchTickets();
   }, [filters.search, filters.status, filters.category, filters.urgency, activeTab]);
-
-  // When the My Queue tab is active, open per-ticket SSE connections for
-  // tickets in the agent's queue so assignment events bubble to MyQueue.
-  // These are cleaned up when the tab changes or component unmounts.
-  useEffect(() => {
-    if (activeTab !== 'my_queue' || user?.role !== 'agent') return;
-
-    const token = localStorage.getItem('token');
-    const apiBase = import.meta.env.VITE_API_URL || '';
-
-    const cleanupAll = () => {
-      Object.values(sseRefs.current).forEach((es) => es.close());
-      sseRefs.current = {};
-    };
-
-    // Re-subscribe when queue tickets change
-    cleanupAll();
-
-    tickets.forEach((ticket) => {
-      if (sseRefs.current[ticket.id]) return;
-      const es = new EventSource(`${apiBase}/tickets/${ticket.id}/stream?token=${token}`);
-      es.onmessage = (event) => {
-        if (event.data === 'ping') return;
-        try {
-          const updated = JSON.parse(event.data);
-          if (updated._event === 'ticket_assigned') {
-            window.dispatchEvent(new CustomEvent('agent:ticket_assigned', { detail: updated }));
-          }
-        } catch { /* ignore */ }
-      };
-      sseRefs.current[ticket.id] = es;
-    });
-
-    return cleanupAll;
-  }, [activeTab, tickets, user?.role]);
 
   const updateSearchParams = useCallback((newFilters) => {
     setSearchParams(prev => {
@@ -560,7 +495,7 @@ export default function Tickets() {
 
       {/* Tab content */}
       {effectiveTab === 'my_queue' ? (
-        <MyQueue currentUserId={user?.id} />
+        <MyQueue />
       ) : effectiveTab === 'unassigned' ? (
         <Unassigned />
       ) : (

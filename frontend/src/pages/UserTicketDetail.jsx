@@ -4,28 +4,7 @@ import { ArrowLeft, AlertCircle, RefreshCcw, CheckCircle2, Circle, Clock, Messag
 import ticketService from '../services/ticketService';
 import Badge from '../components/Badge';
 import { formatDate } from '../utils/formatDate';
-
-// formatDate is imported from src/utils/formatDate.js
-
-const STATUS_VARIANT = {
-  open: 'blue',
-  in_progress: 'yellow',
-  resolved: 'green',
-  closed: 'gray',
-};
-
-const URGENCY_VARIANT = {
-  critical: 'red',
-  high: 'orange',
-  medium: 'yellow',
-  low: 'green',
-};
-
-const SENTIMENT_VARIANT = {
-  positive: 'green',
-  neutral: 'gray',
-  negative: 'red',
-};
+import { SENTIMENT_VARIANT, STATUS_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
 
 // ─── Status Timeline ─────────────────────────────────────────────────────────
 
@@ -35,18 +14,23 @@ const STEPS = [
   { key: 'resolved', label: 'Resolved', description: 'Your issue has been resolved.' },
 ];
 
+const CLOSED_STEP = { key: 'closed', label: 'Closed', description: 'This ticket has been closed.' };
+
 function getStepIndex(status) {
   switch (status) {
     case 'open': return 0;
     case 'in_progress': return 1;
-    case 'resolved': return 2;
+    case 'resolved':
+    case 'closed': return 2;
     default: return 0;
   }
 }
 
 function StatusTimeline({ status }) {
   const activeIndex = getStepIndex(status);
-  const isResolved = status === 'resolved';
+  const isClosed = status === 'closed';
+  const isFinished = status === 'resolved' || isClosed;
+  const steps = isClosed ? [...STEPS.slice(0, 2), CLOSED_STEP] : STEPS;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 p-6">
@@ -54,10 +38,10 @@ function StatusTimeline({ status }) {
         Ticket Progress
       </h3>
       <ol className="relative space-y-0">
-        {STEPS.map((step, idx) => {
-          const isComplete = isResolved || idx < activeIndex;
-          const isActive = idx === activeIndex && !isResolved;
-          const isFuture = idx > activeIndex && !isResolved;
+        {steps.map((step, idx) => {
+          const isComplete = isFinished || idx < activeIndex;
+          const isActive = idx === activeIndex && !isFinished;
+          const isFuture = idx > activeIndex && !isFinished;
 
           return (
             <li key={step.key} className="flex gap-4">
@@ -66,14 +50,14 @@ function StatusTimeline({ status }) {
                 <div
                   className={`
                     w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 z-10 transition-colors
-                    ${isComplete || isResolved
+                    ${isComplete || isFinished
                       ? 'bg-emerald-500 text-white'
                       : isActive
                       ? 'bg-indigo-600 text-white ring-4 ring-indigo-100'
                       : 'bg-slate-100 text-slate-300'}
                   `}
                 >
-                  {isComplete || isResolved ? (
+                  {isComplete || isFinished ? (
                     <CheckCircle2 className="w-4 h-4" />
                   ) : isActive ? (
                     <Clock className="w-4 h-4" />
@@ -82,10 +66,10 @@ function StatusTimeline({ status }) {
                   )}
                 </div>
                 {/* Vertical connector */}
-                {idx < STEPS.length - 1 && (
+                {idx < steps.length - 1 && (
                   <div
                     className={`w-0.5 flex-1 my-1 min-h-[24px] rounded-full transition-colors ${
-                      isComplete || isResolved ? 'bg-emerald-400' : 'bg-slate-200'
+                      isComplete || isFinished ? 'bg-emerald-400' : 'bg-slate-200'
                     }`}
                   />
                 )}
@@ -95,7 +79,7 @@ function StatusTimeline({ status }) {
               <div className="pb-6 pt-1 min-w-0">
                 <p
                   className={`text-sm font-semibold leading-tight ${
-                    isComplete || isResolved
+                    isComplete || isFinished
                       ? 'text-emerald-700'
                       : isActive
                       ? 'text-indigo-700'

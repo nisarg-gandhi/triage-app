@@ -2,15 +2,9 @@ import { AlertCircle, Clock, RefreshCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Badge from './Badge';
 import { formatDate } from '../utils/formatDate';
+import { SENTIMENT_VARIANT, STATUS_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
 
 const StatusBadge = ({ status }) => {
-  const variants = {
-    open: 'blue',
-    in_progress: 'yellow',
-    resolved: 'green',
-    closed: 'gray'
-  };
-
   const labels = {
     open: 'Open',
     in_progress: 'In Progress',
@@ -18,7 +12,7 @@ const StatusBadge = ({ status }) => {
     closed: 'Closed'
   };
 
-  const variant = variants[status?.toLowerCase()] || 'gray';
+  const variant = STATUS_VARIANT[status?.toLowerCase()] || 'gray';
   const label = labels[status?.toLowerCase()] || status || 'Unknown';
 
   return <Badge label={label} variant={variant} />;
@@ -107,21 +101,13 @@ export default function TicketTable({ tickets, isLoading, error }) {
                 <td className="px-6 py-4">
                   <Badge 
                     label={ticket.urgency} 
-                    variant={
-                      ticket.urgency?.toLowerCase() === 'critical' ? 'red' :
-                      ticket.urgency?.toLowerCase() === 'high' ? 'orange' : 
-                      ticket.urgency?.toLowerCase() === 'medium' ? 'yellow' : 
-                      ticket.urgency?.toLowerCase() === 'low' ? 'green' : 'gray'
-                    } 
+                    variant={URGENCY_VARIANT[ticket.urgency?.toLowerCase()] || 'gray'} 
                   />
                 </td>
                 <td className="px-6 py-4">
                   <Badge 
                     label={ticket.sentiment} 
-                    variant={
-                      ticket.sentiment?.toLowerCase() === 'positive' ? 'green' : 
-                      ticket.sentiment?.toLowerCase() === 'negative' ? 'red' : 'gray'
-                    } 
+                    variant={SENTIMENT_VARIANT[ticket.sentiment?.toLowerCase()] || 'gray'} 
                   />
                 </td>
                 <td className="px-6 py-4 text-slate-500 text-sm">

@@ -1,4 +1,5 @@
 import { Filter, X } from 'lucide-react';
+import { CATEGORIES, URGENCIES } from '../utils/ticketOptions';
 
 export default function TicketFilters({ filters, onFilterChange, disabled, onClear }) {
   const handleChange = (e) => {
@@ -38,10 +39,7 @@ export default function TicketFilters({ filters, onFilterChange, disabled, onCle
           className="flex-1 sm:flex-none px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none bg-white text-slate-700 min-w-[120px] transition-colors"
         >
           <option value="">All Urgencies</option>
-          <option value="Low">Low</option>
-          <option value="Medium">Medium</option>
-          <option value="High">High</option>
-          <option value="Critical">Critical</option>
+          {URGENCIES.map((u) => <option key={u} value={u}>{u}</option>)}
         </select>
 
         <select
@@ -52,13 +50,7 @@ export default function TicketFilters({ filters, onFilterChange, disabled, onCle
           className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white min-w-[120px]"
         >
           <option value="">All Categories</option>
-          <option value="Billing">Billing</option>
-          <option value="Bug Report">Bug Report</option>
-          <option value="Feature Request">Feature Request</option>
-          <option value="Technical Support">Technical Support</option>
-          <option value="Refund Request">Refund Request</option>
-          <option value="Account Access">Account Access</option>
-          <option value="General Inquiry">General Inquiry</option>
+          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
 
         {hasActiveFilters && (

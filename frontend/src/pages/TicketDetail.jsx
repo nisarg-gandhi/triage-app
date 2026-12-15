@@ -14,6 +14,7 @@ import Badge from '../components/Badge';
 import StatusActions from '../components/StatusActions';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDate } from '../utils/formatDate';
+import { CATEGORIES, STATUS_VARIANT, URGENCIES } from '../utils/ticketOptions';
 
 // ─── Assignment reason badge ──────────────────────────────────────────────────
 
@@ -200,9 +201,6 @@ function AssignedAgentPanel({ ticket, onAssigned }) {
 
 // ─── Classification Feedback Card (agent only) ─────────────────────────────────
 
-const CATEGORIES = ['billing', 'technical', 'general', 'account', 'shipping', 'refund', 'other'];
-const URGENCIES = ['low', 'medium', 'high', 'critical'];
-
 function ClassificationFeedbackCard({ ticketId }) {
   const [hasFeedback, setHasFeedback] = useState(null); // null = loading
   const [isCorrect, setIsCorrect] = useState(null);     // true | false | null
@@ -314,7 +312,7 @@ function ClassificationFeedbackCard({ ticketId }) {
             >
               <option value="">What should the category be?</option>
               {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
+                <option key={c} value={c}>{c}</option>
               ))}
             </select>
             <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -330,7 +328,7 @@ function ClassificationFeedbackCard({ ticketId }) {
             >
               <option value="">What should the urgency be?</option>
               {URGENCIES.map((u) => (
-                <option key={u} value={u}>{u.charAt(0).toUpperCase() + u.slice(1)}</option>
+                <option key={u} value={u}>{u}</option>
               ))}
             </select>
             <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -432,16 +430,6 @@ export default function TicketDetail() {
     return () => es.close();
   }, [id]);
 
-  const getStatusVariant = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'open': return 'blue';
-      case 'in_progress': return 'yellow';
-      case 'resolved': return 'green';
-      case 'closed': return 'gray';
-      default: return 'gray';
-    }
-  };
-
   const handleUpdateStatus = async (newStatus) => {
     if (!ticket || ticket.status.toLowerCase() === newStatus) return;
     
@@ -529,7 +517,7 @@ export default function TicketDetail() {
             <div className="p-6 border-b border-slate-100">
               <div className="flex justify-between items-start mb-4 gap-4 flex-col sm:flex-row">
                 <h1 className="text-2xl font-semibold text-slate-900 tracking-tight">{ticket.subject}</h1>
-                <Badge label={ticket.status} variant={getStatusVariant(ticket.status)} />
+                <Badge label={ticket.status} variant={STATUS_VARIANT[ticket.status?.toLowerCase()] || 'gray'} />
               </div>
               <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500">
                 <div className="flex items-center">

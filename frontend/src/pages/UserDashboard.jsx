@@ -5,10 +5,7 @@ import ticketService from '../services/ticketService';
 import Badge from '../components/Badge';
 import { Plus, Inbox, AlertCircle, ChevronRight } from 'lucide-react';
 import { formatDate } from '../utils/formatDate';
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-// formatDate is imported from src/utils/formatDate.js
+import { STATUS_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
 
 // ─── Skeleton ───────────────────────────────────────────────────────────────
 
@@ -27,22 +24,6 @@ function TableSkeleton() {
     </div>
   );
 }
-
-// ─── Status badge map ────────────────────────────────────────────────────────
-
-const STATUS_VARIANT = {
-  open: 'blue',
-  in_progress: 'yellow',
-  resolved: 'green',
-  closed: 'gray',
-};
-
-const URGENCY_VARIANT = {
-  critical: 'red',
-  high: 'orange',
-  medium: 'yellow',
-  low: 'green',
-};
 
 // ─── Component ───────────────────────────────────────────────────────────────
 

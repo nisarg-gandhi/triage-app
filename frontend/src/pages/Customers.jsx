@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Search, MoreVertical } from 'lucide-react';
 import { customerService } from '../services/customerService';
+import { formatDate } from '../utils/formatDate';
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     customerService.getCustomers()
@@ -17,6 +19,11 @@ export default function Customers() {
         setLoading(false);
       });
   }, []);
+
+  const term = search.trim().toLowerCase();
+  const visibleCustomers = customers.filter((customer) =>
+    customer.name.toLowerCase().includes(term) || customer.email.toLowerCase().includes(term)
+  );
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -32,6 +39,8 @@ export default function Customers() {
             <input
               type="text"
               placeholder="Search customers..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 bg-white text-slate-800 placeholder-slate-400"
             />
           </div>
@@ -58,14 +67,14 @@ export default function Customers() {
                     </div>
                   </td>
                 </tr>
-              ) : customers.length === 0 ? (
+              ) : visibleCustomers.length === 0 ? (
                 <tr>
                   <td colSpan="5" className="px-6 py-12 text-center text-slate-500">
                     No customers found.
                   </td>
                 </tr>
               ) : (
-                customers.map((customer, index) => (
+                visibleCustomers.map((customer, index) => (
                   <tr key={index} className="hover:bg-indigo-50/20 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -79,7 +88,7 @@ export default function Customers() {
                       </div>
                     </td>
                     <td className="px-6 py-4 font-medium">{customer.tickets}</td>
-                    <td className="px-6 py-4">{customer.lastActive}</td>
+                    <td className="px-6 py-4">{formatDate(customer.lastActive)}</td>
                     <td className="px-6 py-4 capitalize">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                         ['open', 'in_progress'].includes(customer.status) 

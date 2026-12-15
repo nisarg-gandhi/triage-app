@@ -1,24 +1,10 @@
 import Badge from './Badge';
 import { AlertCircle } from 'lucide-react';
+import { SENTIMENT_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
 
 export default function TicketMetadata({ ticket, role }) {
-  const getUrgencyVariant = (urgency) => {
-    switch (urgency?.toLowerCase()) {
-      case 'critical': return 'red';
-      case 'high': return 'orange';
-      case 'medium': return 'yellow';
-      case 'low': return 'green';
-      default: return 'gray';
-    }
-  };
-
-  const getSentimentVariant = (sentiment) => {
-    switch (sentiment?.toLowerCase()) {
-      case 'positive': return 'green';
-      case 'negative': return 'red';
-      default: return 'gray';
-    }
-  };
+  // Older tickets saved raw error text here when the AI failed. Don't show that.
+  const reasoning = ticket.routing_reasoning?.startsWith('Error:') ? null : ticket.routing_reasoning;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 p-6 mb-6">
@@ -40,15 +26,22 @@ export default function TicketMetadata({ ticket, role }) {
 
         <div className="flex flex-col space-y-1 p-3 bg-slate-50/50 rounded-lg border border-slate-100 min-w-[120px]">
           <span className="text-xs text-slate-500 font-medium">Urgency</span>
-          <Badge label={ticket.urgency} variant={getUrgencyVariant(ticket.urgency)} />
+          <Badge label={ticket.urgency} variant={URGENCY_VARIANT[ticket.urgency?.toLowerCase()] || 'gray'} />
         </div>
 
         <div className="flex flex-col space-y-1 p-3 bg-slate-50/50 rounded-lg border border-slate-100 min-w-[120px]">
           <span className="text-xs text-slate-500 font-medium">Sentiment</span>
-          <Badge label={ticket.sentiment} variant={getSentimentVariant(ticket.sentiment)} />
+          <Badge label={ticket.sentiment} variant={SENTIMENT_VARIANT[ticket.sentiment?.toLowerCase()] || 'gray'} />
         </div>
       </div>
       
+      {reasoning && (
+        <div className="mt-4 pt-4 border-t border-slate-100">
+          <p className="text-xs text-slate-500 font-medium mb-1.5">Why the AI chose this</p>
+          <p className="text-sm text-slate-700 leading-relaxed">{reasoning}</p>
+        </div>
+      )}
+
       {role !== 'agent' && ticket.confidence !== undefined && ticket.confidence !== null && (
         <div className="mt-4 pt-4 border-t border-slate-100">
           <div className="flex justify-between text-xs mb-1.5">
