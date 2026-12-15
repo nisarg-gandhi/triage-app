@@ -12,6 +12,10 @@ if not os.environ.get("GROQ_API_KEY"):
     raise RuntimeError("GROQ_API_KEY environment variable is missing. Required for AI features.")
 client = Groq()
 
+# Model names come from the environment, so we can swap models without editing code.
+CLASSIFY_MODEL = os.environ.get("GROQ_CLASSIFY_MODEL") or "openai/gpt-oss-120b"
+DRAFT_MODEL = os.environ.get("GROQ_DRAFT_MODEL") or "openai/gpt-oss-20b"
+
 def classify_ticket(subject: str, message: str) -> dict:
     """
     Calls the Groq API to classify a ticket based on its subject and message.
@@ -95,7 +99,7 @@ Ticket Message: "{message}"
     try:
         # API Flow:
         # 1. We construct a chat completion request to the Groq API.
-        # 2. We use 'llama3-8b-8192' model because it's extremely fast and good at simple reasoning/classification.
+        # 2. We use CLASSIFY_MODEL, the larger of the two models, because the category decides where a ticket goes.
         # 3. We set response_format to "json_object" to ensure valid JSON is returned.
         # 4. We set temperature to 0.0 to ensure deterministic, consistent results.
         chat_completion = client.chat.completions.create(
@@ -109,7 +113,7 @@ Ticket Message: "{message}"
                     "content": prompt,
                 }
             ],
-            model="llama-3.3-70b-versatile", 
+            model=CLASSIFY_MODEL,
             response_format={"type": "json_object"},
             temperature=0.2,
         )
@@ -186,7 +190,7 @@ Write the draft response now. Return ONLY the exact text of the draft response, 
     try:
         # API Flow:
         # 1. We construct a chat completion request to the Groq API.
-        # 2. We use 'llama-3.3-70b-versatile' (or another capable model) for excellent instruction following.
+        # 2. We use DRAFT_MODEL, a smaller model, because an agent reviews the draft before it is sent.
         # 3. We set a low temperature (0.3) because we want a professional, predictable, and conservative response, avoiding overly creative or risky wording.
         chat_completion = client.chat.completions.create(
             messages=[
@@ -199,7 +203,7 @@ Write the draft response now. Return ONLY the exact text of the draft response, 
                     "content": prompt,
                 }
             ],
-            model="llama-3.3-70b-versatile",
+            model=DRAFT_MODEL,
             temperature=0.3,
         )
         
