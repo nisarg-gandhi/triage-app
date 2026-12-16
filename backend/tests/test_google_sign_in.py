@@ -37,7 +37,7 @@ class GoogleSignInTest(unittest.TestCase):
         with patch.object(self.auth, "GOOGLE_CLIENT_ID", our_app), \
              patch.object(self.auth.httpx, "post", return_value=httpx.Response(token_status, json=token_info)), \
              patch.object(self.auth.httpx, "get", return_value=httpx.Response(200, json=userinfo)), \
-             patch.object(self.auth.crud, "get_or_create_google_user", return_value=self.user) as find_user:
+             patch.object(self.auth.crud, "get_or_create_customer", return_value=self.user) as find_user:
             response = self.client.post("/auth/google", json={"access_token": "token"})
         self.assertEqual(find_user.called, response.status_code == 200)
         return response

@@ -32,10 +32,10 @@ class BackgroundClassificationTest(unittest.TestCase):
         os.environ["DATABASE_URL"] = TEST_URL
         os.environ.setdefault("GROQ_API_KEY", "fake")
         os.environ.setdefault("JWT_SECRET_KEY", "fake")
-        from app import crud, database, models
+        from app import ai_service, crud, database, models
         from app.routers import tickets
         from app.services import auth_service
-        cls.crud, cls.models, cls.tickets = crud, models, tickets
+        cls.ai_service, cls.crud, cls.models, cls.tickets = ai_service, crud, models, tickets
         cls.SessionLocal = database.SessionLocal
 
         cls.admin_engine = create_engine(TEST_URL)
@@ -60,7 +60,7 @@ class BackgroundClassificationTest(unittest.TestCase):
         # A fake AI that records what the database looked like while it was running
         self.seen = []
         for name, answer in [("classify_ticket", ANSWER), ("generate_draft_response", "Hi Cara")]:
-            patcher = patch.object(self.crud.ai_service, name, side_effect=self.fake_ai(answer))
+            patcher = patch.object(self.ai_service, name, side_effect=self.fake_ai(answer))
             patcher.start()
             self.addCleanup(patcher.stop)
 

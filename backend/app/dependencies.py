@@ -3,7 +3,8 @@ from fastapi.security import OAuth2PasswordBearer
 import jwt
 from jwt.exceptions import InvalidTokenError
 from sqlalchemy.orm import Session
-from . import models, schemas, database
+from . import crud, models
+from .database import get_db
 from .services import auth_service
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
@@ -15,33 +16,25 @@ def require_role(*roles):
         return current_user
     return checker
 
-def get_db():
-    db = database.SessionLocal()
+def get_user_from_token(token: str, db: Session) -> models.User | None:
+    """The user this login token belongs to, or None if the token is invalid or expired."""
     try:
-        yield db
-    finally:
-        db.close()
+        payload = jwt.decode(token, auth_service.SECRET_KEY, algorithms=[auth_service.ALGORITHM])
+    except InvalidTokenError:
+        return None
+    email = payload.get("sub")
+    return crud.get_user_by_email(db, email) if email else None
 
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     # "function" closes the connection before the reply, so background tasks don't hold it
     db: Session = Depends(get_db, scope="function"),
 ):
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, auth_service.SECRET_KEY, algorithms=[auth_service.ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
-            raise credentials_exception
-        token_data = schemas.TokenData(email=email)
-    except InvalidTokenError:
-        raise credentials_exception
-    
-    user = db.query(models.User).filter(models.User.email == token_data.email).first()
+    user = get_user_from_token(token, db)
     if user is None:
-        raise credentials_exception
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user

@@ -1,6 +1,6 @@
 from pydantic import AfterValidator, BaseModel, EmailStr, field_validator
 from datetime import datetime, timezone
-from typing import Annotated, Optional, List, Any
+from typing import Annotated, Optional, List
 
 def as_utc(value: datetime) -> datetime:
     """The database stores UTC without saying so. Label it, so browsers convert it to local time."""
@@ -212,9 +212,6 @@ class GoogleToken(BaseModel):
     access_token: str
     token_type: str
     user: User
-
-class TokenData(BaseModel):
-    email: Optional[str] = None
 
 # ─── Feedback schemas ─────────────────────────────────────────────────────────
 

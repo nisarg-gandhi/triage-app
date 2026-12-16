@@ -7,14 +7,11 @@ import csv
 import io
 import asyncio
 import json
-import jwt
-from jwt.exceptions import InvalidTokenError
 
 from .. import schemas, crud, models
 from ..database import get_db
-from ..dependencies import get_current_user, require_role
-from ..services import auth_service
-from ..state import ticket_subscribers
+from ..dependencies import get_current_user, get_user_from_token, require_role
+from ..state import send_live_update, ticket_subscribers
 
 router = APIRouter(
     prefix="/tickets",
@@ -30,10 +27,8 @@ def ticket_for(user: models.User, db_ticket: models.Ticket) -> schemas.CustomerT
 async def classify_in_background(ticket_id: int):
     """Classify a saved ticket, then update any page that has it open."""
     ticket = await run_in_threadpool(crud.classify_saved_ticket, ticket_id)
-    if ticket is None:
-        return
-    for queue in list(ticket_subscribers.get(ticket_id, [])):
-        await queue.put(ticket.model_dump_json())
+    if ticket is not None:
+        await send_live_update(ticket)
 
 
 async def classify_unfinished_tickets(pause_seconds: float = 10):
@@ -218,10 +213,11 @@ async def update_ticket_status(
     Update the status of a specific ticket and push the updated ticket to all active SSE subscribers.
     Agents and admins only.
     """
-    db_ticket = await crud.update_ticket_status(db, ticket_id=ticket_id, status=status_update.status, user_id=current_user.id, role=current_user.role)
+    db_ticket = crud.update_ticket_status(db, ticket_id=ticket_id, status=status_update.status, user_id=current_user.id, role=current_user.role)
     if db_ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
+    await send_live_update(schemas.Ticket.model_validate(db_ticket))
     return db_ticket
 
 @router.patch("/{ticket_id}/assign", response_model=schemas.Ticket)
@@ -236,11 +232,7 @@ async def assign_ticket(
     Accepts { agent_id, reason } and emits a ticket_assigned SSE event to all subscribers.
     """
     # Verify the target agent exists and has the agent role
-    agent = db.query(models.User).filter(
-        models.User.id == assignment.agent_id,
-        models.User.role == "agent"
-    ).first()
-    if not agent:
+    if not crud.get_agent(db, assignment.agent_id):
         raise HTTPException(status_code=404, detail="Agent not found")
 
     db_ticket = crud.assign_agent(
@@ -252,15 +244,7 @@ async def assign_ticket(
     if db_ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
-    # Push a ticket_assigned SSE event to all active subscribers for this ticket.
-    # The _event field lets the frontend branch without changing the SSE wire format.
-    if ticket_id in ticket_subscribers:
-        ticket_schema = schemas.Ticket.model_validate(db_ticket)
-        payload = ticket_schema.model_dump(mode="json")
-        payload["_event"] = "ticket_assigned"
-        for queue in list(ticket_subscribers[ticket_id]):
-            await queue.put(json.dumps(payload))
-
+    await send_live_update(schemas.Ticket.model_validate(db_ticket), event="ticket_assigned")
     return db_ticket
 
 
@@ -277,7 +261,7 @@ async def reply_to_ticket(
     - Admins: can reply to any ticket.
     Emits a 'ticket_replied' SSE event so the customer page updates in real-time.
     """
-    db_ticket = db.query(models.Ticket).filter(models.Ticket.id == ticket_id).first()
+    db_ticket = db.get(models.Ticket, ticket_id)
     if db_ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
@@ -292,14 +276,7 @@ async def reply_to_ticket(
     if db_ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
-    # Push a ticket_replied SSE event to all active subscribers for this ticket
-    if ticket_id in ticket_subscribers:
-        ticket_schema = schemas.Ticket.model_validate(db_ticket)
-        event_payload = ticket_schema.model_dump(mode="json")
-        event_payload["_event"] = "ticket_replied"
-        for queue in list(ticket_subscribers[ticket_id]):
-            await queue.put(json.dumps(event_payload))
-
+    await send_live_update(schemas.Ticket.model_validate(db_ticket), event="ticket_replied")
     return db_ticket
 
 
@@ -315,22 +292,9 @@ async def stream_ticket(
     Clients connect here after a normal fetch; updates are pushed whenever the ticket status changes.
     A heartbeat ping is sent every 15 seconds to keep the connection alive.
     """
-    # --- Validate the JWT token manually (EventSource cannot send Authorization header) ---
-    credentials_exception = HTTPException(
-        status_code=401,
-        detail="Could not validate credentials",
-    )
-    try:
-        payload = jwt.decode(token, auth_service.SECRET_KEY, algorithms=[auth_service.ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
-            raise credentials_exception
-    except InvalidTokenError:
-        raise credentials_exception
-
-    user = db.query(models.User).filter(models.User.email == email).first()
+    user = get_user_from_token(token, db)
     if user is None:
-        raise credentials_exception
+        raise HTTPException(status_code=401, detail="Could not validate credentials")
 
     # Verify the ticket exists and the user is allowed to see it
     db_ticket = crud.get_ticket(db, ticket_id=ticket_id, user_id=user.id, role=user.role)
