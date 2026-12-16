@@ -101,7 +101,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-ink">
         <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-4 py-6 text-sm`}>
-          <span>Triage, a portfolio project</span>
+          <span>Triage</span>
           <a
             href="https://github.com/nisarg-gandhi/triage-app"
             target="_blank"
