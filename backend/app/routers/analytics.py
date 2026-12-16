@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from .. import crud, models
 from ..database import get_db
-from ..dependencies import get_current_user, require_role
+from ..dependencies import require_role
 
 router = APIRouter(
     prefix="/analytics",

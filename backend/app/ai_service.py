@@ -62,15 +62,6 @@ def classify_ticket(subject: str, message: str) -> dict:
     Calls the Groq API to classify a ticket based on its subject and message.
     Returns a dictionary with 'category', 'urgency', and 'sentiment'.
     """
-    if not client:
-        return {
-            "category": "General Inquiry",
-            "urgency": "Medium",
-            "sentiment": "Neutral",
-            "confidence": 0.0,
-            "reasoning": "Groq client not initialized."
-        }
-
     # Prompt Engineering Strategy:
     # 1. System Role: Set a clear persona for the AI (expert customer support AI).
     # 2. Strict Constraints: Explicitly list the allowed categories, urgencies, and sentiments.
@@ -142,7 +133,7 @@ Ticket Message: "{message}"
         # 1. We construct a chat completion request to the Groq API.
         # 2. We use CLASSIFY_MODEL, the larger of the two models, because the category decides where a ticket goes.
         # 3. We set response_format to "json_object" to ensure valid JSON is returned.
-        # 4. We set temperature to 0.0 to ensure deterministic, consistent results.
+        # 4. We set a low temperature (0.2), so answers are consistent but can still vary a little between calls.
         chat_completion = client.chat.completions.create(
             messages=[
                 {
@@ -191,12 +182,9 @@ def generate_draft_response(
     Takes into account the customer's name, issue, and ticket metadata.
     """
     
-    # Robust Fallback Handling: Return a generic acknowledgment if client isn't available
+    # Sent to the agent if the AI call fails
     fallback_response = f"Hi {customer_name},\n\nWe have received your request and our support team will get back to you shortly.\n\nBest,\nSupport Team"
     
-    if not client:
-        return fallback_response
-
     # Prompt Engineering Strategy:
     # 1. System Role: We define a clear persona (modern SaaS customer support agent) to set a professional yet approachable tone.
     # 2. Context Provision: We supply the subject, message, and metadata (category, urgency, sentiment) to ground the response.
