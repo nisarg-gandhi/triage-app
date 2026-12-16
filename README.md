@@ -10,6 +10,8 @@
 
 **Live demo: [triage-lilac.vercel.app](https://triage-lilac.vercel.app)**. You can [submit a ticket](https://triage-lilac.vercel.app/submit-ticket) without an account.
 
+![A support ticket with its message, an editable reply draft, and the AI's answer shown as a triage tag: Refund Request, 92% sure, High urgency](docs/screenshots/ticket.png)
+
 ## What it does
 
 When a customer submits a ticket, the AI:
@@ -25,6 +27,12 @@ The app then suggests an agent. An admin assigns the ticket, and the assigned ag
 | Customer | Submit tickets, follow their progress live, read replies |
 | Agent | Work through a queue, edit and send replies, change status, rate the AI's answer |
 | Admin | See all tickets, assign agents, view analytics, export to CSV |
+
+| Ticket list | Dashboard |
+|---|---|
+| ![Ticket list with status, category and urgency for each ticket](docs/screenshots/tickets.png) | ![Dashboard with ticket counts, tickets per day and tickets by category](docs/screenshots/dashboard.png) |
+
+The screenshots use made-up tickets. The design borrows the paper tags used in medical triage: black on white, with colour kept for what needs attention.
 
 ## How it works
 
