@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ticketService from '../services/ticketService';
-import { parseApiError } from '../utils/errorUtils';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -209,7 +208,7 @@ export default function PublicTicketSubmit() {
       const result = await ticketService.submitPublicTicket(payload);
       setSuccess({ ticketId: result.ticket_id, email: payload.email });
     } catch (err) {
-      setError(parseApiError(err.data) || err.message || 'Something went wrong. Please try again.');
+      setError(err.message || 'Something went wrong. Please try again.');
     } finally {
       setSubmitting(false);
     }
