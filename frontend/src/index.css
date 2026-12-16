@@ -1,25 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #4f46e5; /* Indigo-600 */
-  --color-primary-hover: #4338ca; /* Indigo-700 */
-  --color-surface: #ffffff;
-  --color-surface-hover: #f9fafb;
-  --color-background: #f8fafc; /* Slate-50 */
-  --color-border: #e2e8f0; /* Slate-200 */
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --animate-slide-in: slide-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  /* Tag design: black on white, yellow for the tag and the main action.
+     Other colours only carry meaning, such as red for critical. */
+  --color-tag: #ffc61a;
+  --color-tag-hover: #f2b600;
+  --color-ink: #161616;
+  --color-muted: #595959;
+  --color-rule: #c9c9c6;
+  --color-paper: #f2f2f0;
+  --color-danger: #b42318;
+  --font-display: 'Archivo Narrow', 'Arial Narrow', sans-serif;
 
-  /* ── Landing page warm palette (light theme only) ─────────────────────── */
-  --lp-bg: #F7F3EE;
-  --lp-bg-dark: #EDE8E2;
-  --lp-text: #0F0F0F;
-  --lp-muted: #6B6560;
-  --lp-surface: #FFFFFF;
-  --lp-border: #E8E2DA;
-  --lp-accent: #7C3AED;
-  --lp-accent-hover: #6D28D9;
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --animate-slide-in: slide-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes slide-in {
@@ -28,28 +23,23 @@
 }
 
 @layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    @apply bg-white text-ink font-sans antialiased selection:bg-tag selection:text-ink;
   }
 
-  /* Autofill style override for light dashboard inputs */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-    -webkit-text-fill-color: #0f172a !important;
-    caret-color: #0f172a;
-    transition: background-color 9999s ease-in-out 0s;
+  /* Chrome paints autofilled boxes blue. Keep them white. */
+  input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px white inset;
+    -webkit-text-fill-color: var(--color-ink);
   }
+}
 
-  /* Autofill style override for light auth page inputs */
-  .auth-page input:-webkit-autofill,
-  .auth-page input:-webkit-autofill:hover,
-  .auth-page input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-    -webkit-text-fill-color: #0F0F0F !important;
-    caret-color: #0F0F0F;
-    transition: background-color 9999s ease-in-out 0s;
-  }
+/* Cut top corners, like a paper tag */
+@utility tag-shape {
+  clip-path: polygon(2.5rem 0, calc(100% - 2.5rem) 0, 100% 2.5rem, 100% 100%, 0 100%, 0 2.5rem);
 }

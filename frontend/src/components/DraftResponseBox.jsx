@@ -1,8 +1,10 @@
-import { Copy, CheckCircle, Sparkles, Send, Clock, RefreshCcw } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import ticketService from '../services/ticketService';
+import Button from './Button';
 import { formatDate } from '../utils/formatDate';
 import { showToast } from '../utils/toast';
+
+const MAX_REPLY_LENGTH = 5000; // same limit as the backend
 
 /**
  * DraftResponseBox
@@ -17,11 +19,6 @@ export default function DraftResponseBox({ ticket, canReply = false, onReplySent
   const [copied, setCopied] = useState(false);
   const [replyText, setReplyText] = useState(draftResponse || '');
   const [isSending, setIsSending] = useState(false);
-
-  // Keep textarea in sync if the parent ticket changes (e.g. SSE update)
-  useEffect(() => {
-    setReplyText(draftResponse || '');
-  }, [draftResponse]);
 
   const handleCopy = () => {
     if (replyText) {
@@ -45,98 +42,74 @@ export default function DraftResponseBox({ ticket, canReply = false, onReplySent
     }
   };
 
-  if (!draftResponse) return null;
+  if (!draftResponse) {
+    return (
+      <section aria-label="Reply">
+        <h2 className="text-lg font-semibold">Reply to {ticket.customer_name}</h2>
+        <p className="mt-1 text-sm text-muted">The AI is still writing a draft. It will appear here.</p>
+      </section>
+    );
+  }
 
-  const hasExistingReply = !!ticket?.agent_reply;
+  const hasExistingReply = !!ticket.agent_reply;
   const charCount = replyText.length;
-  const overLimit = charCount > 5000;
+  const overLimit = charCount > MAX_REPLY_LENGTH;
 
   return (
-    <div className="bg-indigo-50/50 rounded-xl border border-indigo-100/50 p-6 shadow-sm space-y-4">
-      {/* Header row */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2 text-indigo-700 font-semibold">
-          <Sparkles className="w-5 h-5" />
-          <span>AI Draft Response</span>
-        </div>
-        <button
-          id="copy-draft-btn"
-          onClick={handleCopy}
-          className="flex items-center space-x-1.5 px-3 py-1.5 text-sm font-medium text-indigo-600 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
-        >
-          {copied ? (
-            <>
-              <CheckCircle className="w-4 h-4 text-green-500" />
-              <span>Copied!</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-4 h-4" />
-              <span>Copy Response</span>
-            </>
-          )}
-        </button>
-      </div>
+    <section aria-label="Reply" className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold">
+          {canReply ? <label htmlFor="reply-textarea">Reply to {ticket.customer_name}</label> : 'Drafted reply'}
+        </h2>
+        <p id="reply-help" className="mb-3 mt-1 text-sm text-muted">
+          {canReply ? 'Drafted by AI. Check it before you send.' : 'Drafted by AI. Only the assigned agent or an admin can send it.'}
+        </p>
 
-      {/* Editable reply textarea (only when agent/admin can reply) */}
-      {canReply ? (
-        <div className="space-y-2">
+        {canReply ? (
           <textarea
             id="reply-textarea"
+            aria-describedby="reply-help reply-count"
+            aria-invalid={overLimit}
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
-            rows={8}
-            placeholder="Edit the AI draft or write your own reply…"
-            className={`w-full px-4 py-3 rounded-xl border shadow-sm text-slate-700 text-sm leading-relaxed resize-y focus:outline-none focus:ring-2 transition-all ${
-              overLimit
-                ? 'border-rose-300 focus:ring-rose-500/30 bg-rose-50/30'
-                : 'border-indigo-100 focus:ring-indigo-500/30 bg-white'
-            }`}
+            rows={9}
+            className={`block w-full resize-y border bg-white p-4 leading-relaxed ${overLimit ? 'border-danger' : 'border-ink'}`}
           />
-          {/* Char count + Send button row */}
-          <div className="flex items-center justify-between gap-3">
-            <span className={`text-xs font-medium ${overLimit ? 'text-rose-500' : 'text-slate-400'}`}>
-              {charCount.toLocaleString()} / 5,000
-            </span>
-            <button
-              id="send-reply-btn"
-              onClick={handleSend}
-              disabled={!replyText.trim() || overLimit || isSending}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 rounded-xl shadow-sm shadow-indigo-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
-            >
-              {isSending ? (
-                <RefreshCcw className="w-4 h-4 animate-spin" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
-              {hasExistingReply ? 'Send Updated Reply' : 'Send to Customer'}
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* Read-only view for admins or non-assigned agents */
-        <div className="bg-white rounded-xl p-5 border border-indigo-100/50 shadow-sm text-slate-700 whitespace-pre-wrap leading-relaxed text-sm">
-          {draftResponse}
-        </div>
-      )}
+        ) : (
+          <p className="whitespace-pre-wrap border border-rule bg-paper p-4 leading-relaxed">{draftResponse}</p>
+        )}
 
-      {/* Last-sent reply confirmation */}
-      {hasExistingReply && (
-        <div className="mt-1 pt-4 border-t border-indigo-100/60 space-y-2">
-          <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
-            Last Reply Sent
-          </p>
-          <div className="bg-white rounded-xl p-4 border border-indigo-100/50 shadow-sm text-slate-700 whitespace-pre-wrap leading-relaxed text-sm">
-            {ticket.agent_reply}
-          </div>
-          {ticket.agent_reply_at && (
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <Clock className="w-3.5 h-3.5" />
-              Sent on {formatDate(ticket.agent_reply_at)}
-            </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {canReply && (
+            <Button
+              id="send-reply-btn"
+              variant="primary"
+              onClick={handleSend}
+              disabled={!replyText.trim() || overLimit}
+              isBusy={isSending}
+            >
+              {hasExistingReply ? 'Send updated reply' : 'Send to customer'}
+            </Button>
+          )}
+          <Button id="copy-draft-btn" onClick={handleCopy}>
+            {copied ? 'Copied' : 'Copy text'}
+          </Button>
+          {canReply && (
+            <span id="reply-count" className={`ml-auto text-sm ${overLimit ? 'font-semibold text-danger' : 'text-muted'}`}>
+              {charCount.toLocaleString()} / {MAX_REPLY_LENGTH.toLocaleString()}
+              {overLimit && ', too long'}
+            </span>
           )}
         </div>
+      </div>
+
+      {hasExistingReply && (
+        <div className="border-t border-rule pt-4">
+          <h3 className="font-semibold">Last reply sent</h3>
+          {ticket.agent_reply_at && <p className="text-sm text-muted">{formatDate(ticket.agent_reply_at)}</p>}
+          <p className="mt-3 whitespace-pre-wrap leading-relaxed">{ticket.agent_reply}</p>
+        </div>
       )}
-    </div>
+    </section>
   );
 }

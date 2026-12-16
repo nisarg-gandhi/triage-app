@@ -1,19 +1,10 @@
-import { useState } from 'react';
-import Sidebar from '../components/Sidebar';
-import Navbar from '../components/Navbar';
+import Header from '../components/Header';
 
 export default function AdminLayout({ children }) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-900 font-sans">
-      <Sidebar mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} />
-      <div className="flex-1 flex flex-col min-w-0">
-        <Navbar setMobileMenuOpen={setMobileMenuOpen} />
-        <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-          {children}
-        </main>
-      </div>
+    <div className="min-h-screen bg-white font-sans text-ink">
+      <Header />
+      <main className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">{children}</main>
     </div>
   );
 }
