@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 // A 401 from these means the sign-in itself failed, not that a session ended
 const SIGN_IN_URLS = ['/auth/login', '/auth/google'];

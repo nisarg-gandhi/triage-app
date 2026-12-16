@@ -1,17 +1,5 @@
-import { fetchWithAuth } from '../utils/fetchWithAuth';
-
+import { request } from '../utils/request';
 
 export const customerService = {
-  getCustomers: async () => {
-    try {
-      const response = await fetchWithAuth('/customers/');
-      if (!response.ok) {
-        throw new Error('Failed to fetch customers');
-      }
-      return await response.json();
-    } catch (error) {
-      console.error('Error fetching customers:', error);
-      throw error;
-    }
-  }
+  getCustomers: () => request('/customers/', { errorMessage: 'Failed to fetch customers' }),
 };

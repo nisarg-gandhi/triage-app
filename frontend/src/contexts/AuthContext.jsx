@@ -2,6 +2,7 @@ import { createContext, useState, useEffect, useContext, useCallback, useRef } f
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { resetSessionExpired } from '../utils/fetchWithAuth';
+import { showToast } from '../utils/toast';
 
 const AuthContext = createContext();
 
@@ -20,7 +21,7 @@ export const AuthProvider = ({ children }) => {
       const token = localStorage.getItem('token');
       if (token) {
         try {
-          const userData = await authService.getMe(token);
+          const userData = await authService.getMe();
           setUser(userData);
         } catch (error) {
           console.error("Auth init failed:", error);
@@ -47,11 +48,7 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
 
     // Show toast notification.
-    window.dispatchEvent(
-      new CustomEvent('toast:show', {
-        detail: { message: 'Session expired — please sign in again', type: 'error' },
-      })
-    );
+    showToast('Session expired — please sign in again', 'error');
 
     navigateRef.current('/login', { replace: true });
   }, []);
@@ -65,7 +62,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const { access_token } = await authService.login(email, password);
     localStorage.setItem('token', access_token);
-    const userData = await authService.getMe(access_token);
+    const userData = await authService.getMe();
     setUser(userData);
     resetSessionExpired(); // Safe to accept 401 events again after a successful login.
     return userData;

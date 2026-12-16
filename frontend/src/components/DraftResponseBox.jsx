@@ -2,6 +2,7 @@ import { Copy, CheckCircle, Sparkles, Send, Clock, RefreshCcw } from 'lucide-rea
 import { useState, useEffect } from 'react';
 import ticketService from '../services/ticketService';
 import { formatDate } from '../utils/formatDate';
+import { showToast } from '../utils/toast';
 
 /**
  * DraftResponseBox
@@ -35,14 +36,10 @@ export default function DraftResponseBox({ ticket, canReply = false, onReplySent
     setIsSending(true);
     try {
       const updated = await ticketService.sendTicketReply(ticket.id, replyText);
-      window.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { message: 'Reply sent to customer', type: 'success' },
-      }));
+      showToast('Reply sent to customer', 'success');
       onReplySent?.(updated);
     } catch (err) {
-      window.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { message: err.message || 'Failed to send reply', type: 'error' },
-      }));
+      showToast(err.message || 'Failed to send reply', 'error');
     } finally {
       setIsSending(false);
     }

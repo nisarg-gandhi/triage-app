@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { analyticsService } from '../services/analyticsService';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import ticketService from '../services/ticketService';
+import { downloadFile } from '../utils/downloadFile';
 
 export default function Reports() {
   const [charts, setCharts] = useState(null);
@@ -17,18 +18,8 @@ export default function Reports() {
 
   const handleExport = async () => {
     try {
-      const response = await fetchWithAuth('/tickets/export');
-      if (!response.ok) throw new Error('Failed to export');
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = 'full_report.csv';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      console.error(error);
+      downloadFile(await ticketService.exportTickets(), 'full_report.csv');
+    } catch {
       alert('Export failed');
     }
   };

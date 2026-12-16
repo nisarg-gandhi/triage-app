@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, Bell, LogOut, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchWithAuth } from '../utils/fetchWithAuth';
+import ticketService from '../services/ticketService';
 
 export default function Navbar({ setMobileMenuOpen }) {
   const navigate = useNavigate();
@@ -15,10 +15,8 @@ export default function Navbar({ setMobileMenuOpen }) {
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
-        const response = await fetchWithAuth('/tickets/');
-        if (!response.ok) return;
-        const tickets = await response.json();
-        
+        const tickets = await ticketService.getTickets();
+
         const newNotifs = [];
         tickets.forEach(ticket => {
           if (ticket.status === 'open') {
