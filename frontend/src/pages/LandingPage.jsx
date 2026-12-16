@@ -2,6 +2,11 @@ import { Link } from 'react-router-dom';
 import Button from '../components/Button';
 import Logo from '../components/Logo';
 import TriageTag from '../components/TriageTag';
+import ConfidenceComparison from '../components/landing/ConfidenceComparison';
+import HowItsBuilt from '../components/landing/HowItsBuilt';
+import ProductScreenshot from '../components/landing/ProductScreenshot';
+import Section, { CONTAINER } from '../components/landing/Section';
+import TicketStory from '../components/landing/TicketStory';
 
 const EXAMPLE = {
   subject: 'Charged twice for one subscription',
@@ -12,35 +17,11 @@ const EXAMPLE = {
   confidence: 0.92,
 };
 
-const STEPS = [
-  { title: 'The AI reads it', text: 'It picks one of seven categories, an urgency and a sentiment, and drafts a reply.' },
-  { title: 'It says how sure it is', text: 'Below 70%, the ticket is marked for a person to check.' },
-  { title: 'Your team decides', text: 'Triage suggests an agent. Nothing is assigned or sent until someone on your team does it.' },
-];
-
 const ROLES = [
-  { title: 'Customers', text: 'Send a ticket, follow its progress live and read the reply.' },
-  { title: 'Agents', text: 'Work through their own queue, edit the draft and tell the AI when it was wrong.' },
-  { title: 'Admins', text: 'Assign tickets, see the numbers and export everything as CSV.' },
+  ['Customers', 'send a ticket, follow it live and read the reply.'],
+  ['Agents', 'work through their queue, edit drafts and correct the AI.'],
+  ['Admins', 'assign tickets, see the numbers and export to CSV.'],
 ];
-
-const CONTAINER = 'mx-auto max-w-7xl px-4 md:px-8';
-
-function TextColumns({ id, title, items }) {
-  return (
-    <section id={id} className={`${CONTAINER} py-16`}>
-      <h2 className="font-display text-4xl font-bold leading-tight tracking-tight">{title}</h2>
-      <div className="mt-8 grid gap-8 md:grid-cols-3">
-        {items.map((item) => (
-          <div key={item.title} className="border-t border-ink pt-4">
-            <h3 className="text-lg font-semibold">{item.title}</h3>
-            <p className="mt-1 max-w-prose leading-relaxed text-muted">{item.text}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 export default function LandingPage() {
   return (
@@ -79,8 +60,43 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <TextColumns id="how-it-works" title="What happens to a ticket" items={STEPS} />
-        <TextColumns title="Who it’s for" items={ROLES} />
+        <div className={`${CONTAINER} pt-10 md:pt-16`}>
+          <ProductScreenshot />
+        </div>
+
+        <Section id="how-it-works" title="Follow one ticket">
+          <TicketStory />
+          <ul className="mt-16 grid gap-6 md:grid-cols-3">
+            {ROLES.map(([role, text]) => (
+              <li key={role} className="border-t border-rule pt-4 leading-relaxed">
+                <span className="font-semibold">{role}</span> {text}
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section
+          title="It tells you when it isn’t sure"
+          intro="The AI scores its own confidence. Below 70%, the ticket is marked for review."
+          className="bg-paper"
+        >
+          <ConfidenceComparison />
+        </Section>
+
+        <Section title="How it’s built" intro="The AI suggests, code checks, and people decide." className="bg-ink text-white">
+          <HowItsBuilt />
+        </Section>
+
+        <Section
+          title="Submit a ticket and watch it get tagged"
+          intro="Create an account to follow your ticket live. To just send one, you don’t need an account."
+          className="bg-tag"
+        >
+          <div className="flex flex-wrap gap-3">
+            <Button variant="dark" to="/register">Create account</Button>
+            <Button to="/submit-ticket">Submit without an account</Button>
+          </div>
+        </Section>
       </main>
 
       <footer className="border-t border-ink">

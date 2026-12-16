@@ -19,8 +19,11 @@ function UrgencyBand({ level, isSelected }) {
   );
 }
 
-/** The AI's answer, drawn as the paper tag used in medical triage. */
-export default function TriageTag({ ticket, role }) {
+/**
+ * The AI's answer, drawn as the paper tag used in medical triage.
+ * @param {string} label - Name for screen readers. Must differ when a page shows several tags.
+ */
+export default function TriageTag({ ticket, role, label = 'AI result' }) {
   const isClassifying = !ticket.category;
   // Older tickets saved raw error text here when the AI failed. Don't show that.
   const reasoning = ticket.routing_reasoning?.startsWith('Error:') ? null : ticket.routing_reasoning;
@@ -28,7 +31,7 @@ export default function TriageTag({ ticket, role }) {
   const showConfidence = role !== 'agent' && ticket.confidence != null;
 
   return (
-    <section aria-label="AI result">
+    <section aria-label={label}>
       {/* Two layers, because clip-path also cuts off a normal border */}
       <div className="tag-shape bg-ink p-0.5">
         <div className="tag-shape bg-white">
