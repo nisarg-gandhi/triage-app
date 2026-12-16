@@ -1,123 +1,59 @@
-import { AlertCircle, Clock, RefreshCcw } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import AssignmentReasonBadge from './AssignmentReasonBadge';
 import Badge from './Badge';
+import DataTable from './DataTable';
 import { formatDate } from '../utils/formatDate';
-import { SENTIMENT_VARIANT, STATUS_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
+import { STATUS_VARIANT, URGENCY_VARIANT } from '../utils/ticketOptions';
 
-const StatusBadge = ({ status }) => {
-  const labels = {
-    open: 'Open',
-    in_progress: 'In Progress',
-    resolved: 'Resolved',
-    closed: 'Closed'
-  };
-
-  const variant = STATUS_VARIANT[status?.toLowerCase()] || 'gray';
-  const label = labels[status?.toLowerCase()] || status || 'Unknown';
-
-  return <Badge label={label} variant={variant} />;
+const COLUMNS = {
+  customer: {
+    header: 'Customer',
+    cell: (ticket) => (
+      <>
+        <span className="block">{ticket.customer_name}</span>
+        <span className="block text-muted">{ticket.customer_email}</span>
+      </>
+    ),
+  },
+  status: {
+    header: 'Status',
+    cell: (ticket) => <Badge label={ticket.status} variant={STATUS_VARIANT[ticket.status]} />,
+  },
+  category: {
+    header: 'Category',
+    cell: (ticket) => ticket.category || <span className="text-muted">Classifying…</span>,
+  },
+  urgency: {
+    header: 'Urgency',
+    cell: (ticket) => ticket.urgency && <Badge label={ticket.urgency} variant={URGENCY_VARIANT[ticket.urgency.toLowerCase()]} />,
+  },
+  sentiment: { header: 'Sentiment', cell: (ticket) => ticket.sentiment },
+  created: { header: 'Sent', cell: (ticket) => formatDate(ticket.created_at) },
+  assignment: { header: 'Assignment', cell: (ticket) => <AssignmentReasonBadge reason={ticket.assignment_reason} /> },
+  assignedAt: { header: 'Assigned at', cell: (ticket) => formatDate(ticket.assigned_at) },
 };
 
-export default function TicketTable({ tickets, isLoading, error }) {
-  const navigate = useNavigate();
+/**
+ * Tickets in a table. The whole row links to the ticket.
+ * @param {string[]} columns - Keys of COLUMNS, shown after the subject
+ * @param {string} basePath - '/admin/tickets' or '/user/tickets'
+ */
+export default function TicketTable({ tickets, columns, basePath = '/admin/tickets', ...tableProps }) {
+  const subject = {
+    header: 'Ticket',
+    cell: (ticket) => (
+      <>
+        <Link
+          to={`${basePath}/${ticket.id}`}
+          className="block max-w-xs truncate font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline hover:after:bg-ink/5"
+        >
+          {ticket.subject}
+        </Link>
+        {/* No category yet means the AI is still working */}
+        {ticket.needs_review && ticket.category && <span className="block font-medium text-danger">Needs review</span>}
+      </>
+    ),
+  };
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 bg-white rounded-2xl border border-slate-200/80">
-        <RefreshCcw className="w-7 h-7 text-indigo-500 animate-spin mb-3" />
-        <p className="text-slate-400 text-sm font-medium">Loading tickets…</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 bg-white rounded-2xl border border-red-100">
-        <AlertCircle className="w-9 h-9 text-red-400 mb-3" />
-        <p className="text-red-600 font-medium mb-1 text-sm">Failed to load tickets</p>
-        <p className="text-xs text-red-400 max-w-md text-center">{error}</p>
-      </div>
-    );
-  }
-
-  if (!tickets?.length) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 bg-white rounded-2xl border border-slate-200/80">
-        <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-3">
-          <Clock className="w-7 h-7 text-indigo-400" />
-        </div>
-        <p className="text-slate-900 font-semibold text-sm mb-1">No tickets found</p>
-        <p className="text-xs text-slate-400">There are no tickets matching your criteria.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="bg-slate-50 border-b border-slate-100">
-            <tr>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Customer</th>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Subject</th>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Status</th>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Category</th>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Urgency</th>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Sentiment</th>
-              <th className="px-6 py-3 font-semibold text-[11px] uppercase tracking-wider text-slate-400">Created At</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {tickets.map((ticket) => (
-              <tr 
-                key={ticket.id} 
-              onClick={() => navigate(`/admin/tickets/${ticket.id}`)}
-                className="hover:bg-indigo-50/30 transition-colors group cursor-pointer"
-              >
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2">
-                    <div>
-                      <div className="font-medium text-slate-900 group-hover:text-indigo-700 transition-colors text-sm">
-                        {ticket.customer_name}
-                      </div>
-                      <div className="text-slate-500 text-xs mt-0.5">{ticket.customer_email}</div>
-                    </div>
-                    {ticket.needs_review && (
-                      <AlertCircle className="w-4 h-4 text-amber-500 ml-1 flex-shrink-0" title="Needs Review" />
-                    )}
-                  </div>
-                </td>
-                <td className="px-6 py-4 text-slate-700 text-sm">
-                  <div className="truncate max-w-xs font-medium" title={ticket.subject}>
-                    {ticket.subject}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <StatusBadge status={ticket.status} />
-                </td>
-                <td className="px-6 py-4">
-                  <Badge label={ticket.category || 'Classifying…'} variant={ticket.category ? 'indigo' : 'gray'} />
-                </td>
-                <td className="px-6 py-4">
-                  <Badge 
-                    label={ticket.urgency} 
-                    variant={URGENCY_VARIANT[ticket.urgency?.toLowerCase()] || 'gray'} 
-                  />
-                </td>
-                <td className="px-6 py-4">
-                  <Badge 
-                    label={ticket.sentiment} 
-                    variant={SENTIMENT_VARIANT[ticket.sentiment?.toLowerCase()] || 'gray'} 
-                  />
-                </td>
-                <td className="px-6 py-4 text-slate-500 text-sm">
-                  {formatDate(ticket.created_at)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  return <DataTable rows={tickets} columns={[subject, ...columns.map((name) => COLUMNS[name])]} {...tableProps} />;
 }

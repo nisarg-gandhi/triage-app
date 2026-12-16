@@ -11,6 +11,8 @@ export const CATEGORIES = [
   'General Inquiry',
 ];
 
+export const STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
+
 export const URGENCIES = ['Low', 'Medium', 'High', 'Critical'];
 
 export const STATUS_VARIANT = {
@@ -25,10 +27,4 @@ export const URGENCY_VARIANT = {
   high: 'orange',
   medium: 'yellow',
   low: 'green',
-};
-
-export const SENTIMENT_VARIANT = {
-  positive: 'green',
-  neutral: 'gray',
-  negative: 'red',
 };
