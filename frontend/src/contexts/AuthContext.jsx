@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Button from '../components/Button';
 import { authService } from '../services/authService';
 import { resetSessionExpired } from '../utils/fetchWithAuth';
 import { showToast } from '../utils/toast';
@@ -94,15 +95,10 @@ export const AuthProvider = ({ children }) => {
 
   if (serverUnreachable) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-slate-50 px-6 text-center">
-        <h1 className="text-lg font-semibold text-slate-900 mb-2">We can't reach the server</h1>
-        <p className="text-sm text-slate-500 mb-6">You're still signed in. Please try again in a moment.</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="px-5 py-2.5 text-sm font-semibold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
-        >
-          Try again
-        </button>
+      <div role="alert" className="mx-auto max-w-md px-4 py-24">
+        <h1 className="font-display text-4xl font-bold leading-tight">We can’t reach the server</h1>
+        <p className="mb-6 mt-2 text-muted">You’re still signed in. Please try again in a moment.</p>
+        <Button variant="primary" onClick={() => window.location.reload()}>Try again</Button>
       </div>
     );
   }

@@ -2,12 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const LoadingScreen = () => (
-  <div className="flex items-center justify-center h-screen w-full bg-slate-50">
-    <div className="flex flex-col items-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
-      <p className="text-slate-500 font-medium">Loading...</p>
-    </div>
-  </div>
+  <p role="status" className="flex h-screen items-center justify-center text-muted">Loading…</p>
 );
 
 // Allows only role="user". Redirects admin/agent to /admin/dashboard.
@@ -31,13 +26,3 @@ export const AdminProtectedRoute = ({ children }) => {
   }
   return children;
 };
-
-// Legacy default export – kept for any existing usages during migration.
-const ProtectedRoute = ({ children }) => {
-  const { user, loading } = useAuth();
-  if (loading) return <LoadingScreen />;
-  if (!user) return <Navigate to="/login" replace />;
-  return children;
-};
-
-export default ProtectedRoute;
